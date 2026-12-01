@@ -15,6 +15,7 @@ var (
 	ErrQuoteChanged       = errors.New("orders: quote changed")
 	ErrPaymentUnavailable = errors.New("orders: payment method unavailable")
 	ErrInvalidInput       = errors.New("orders: invalid input")
+	ErrInvalidTransition  = errors.New("orders: invalid transition")
 )
 
 type Status string
@@ -192,4 +193,103 @@ type Order struct {
 	Items                []OrderItem   `json:"items"`
 	CreatedAt            time.Time     `json:"created_at"`
 	WhatsAppURL          string        `json:"whatsapp_url,omitempty"`
+}
+
+type OrderStatusHistory struct {
+	ID          string    `json:"id"`
+	FromStatus  *string   `json:"from_status,omitempty"`
+	ToStatus    string    `json:"to_status"`
+	Note        string    `json:"note,omitempty"`
+	AdminUserID *string   `json:"admin_user_id,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type AdminOrder struct {
+	Order
+	InternalNotes         string               `json:"internal_notes,omitempty"`
+	CustomerNotes         string               `json:"customer_notes,omitempty"`
+	PaymentReference      string               `json:"payment_reference,omitempty"`
+	ScheduledDeliveryDate *time.Time           `json:"scheduled_delivery_date,omitempty"`
+	UTM                   UTMInput             `json:"utm"`
+	StatusHistory         []OrderStatusHistory `json:"status_history"`
+}
+
+type AdminOrderSummary struct {
+	ID            string        `json:"id"`
+	OrderNumber   int64         `json:"order_number"`
+	Status        Status        `json:"status"`
+	PaymentStatus PaymentStatus `json:"payment_status"`
+	PaymentMethod string        `json:"payment_method"`
+	CustomerName  string        `json:"customer_name"`
+	CustomerPhone string        `json:"customer_phone"`
+	City          string        `json:"shipping_city,omitempty"`
+	TotalCOP      int64         `json:"total_cop"`
+	ItemsSummary  string        `json:"-"`
+	CreatedAt     time.Time     `json:"created_at"`
+}
+
+type AdminOrderPage struct {
+	Items      []AdminOrderSummary
+	Page       int
+	Limit      int
+	Total      int64
+	TotalPages int
+}
+
+type AdminOrderFilter struct {
+	Status string
+	Query  string
+	From   *time.Time
+	To     *time.Time
+	Page   int
+	Limit  int
+}
+
+func (f AdminOrderFilter) normalized() AdminOrderFilter {
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.Limit < 1 {
+		f.Limit = 25
+	}
+	if f.Limit > 1000 {
+		f.Limit = 1000
+	}
+	return f
+}
+
+type StatusInput struct {
+	Status string `json:"status"`
+	Note   string `json:"note"`
+}
+
+type PaymentInput struct {
+	Status    string `json:"status"`
+	Reference string `json:"reference"`
+}
+
+type DeliveryInput struct {
+	CustomerName          string  `json:"customer_name"`
+	CustomerPhone         string  `json:"customer_phone"`
+	ShippingDepartment    string  `json:"shipping_department"`
+	ShippingCity          string  `json:"shipping_city"`
+	ShippingNeighborhood  string  `json:"shipping_neighborhood"`
+	ShippingAddress       string  `json:"shipping_address"`
+	ShippingNotes         string  `json:"shipping_notes"`
+	ScheduledDeliveryDate *string `json:"scheduled_delivery_date"`
+}
+
+type NotesInput struct {
+	InternalNotes string `json:"internal_notes"`
+}
+
+type Dashboard struct {
+	OrdersToday         int64               `json:"orders_today"`
+	PendingConfirmation int64               `json:"pending_confirmation"`
+	Preparing           int64               `json:"preparing"`
+	ReadyOrInTransit    int64               `json:"ready_or_in_transit"`
+	OrdersMonth         int64               `json:"orders_month"`
+	RevenueMonthCOP     int64               `json:"revenue_month_cop"`
+	LowStockCount       int64               `json:"low_stock_count"`
+	RecentOrders        []AdminOrderSummary `json:"recent_orders"`
 }
