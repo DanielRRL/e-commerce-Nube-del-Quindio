@@ -17,7 +17,7 @@ import (
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
 )
 
-const version = "0.1.0-b2"
+const version = "0.1.0-b3"
 
 func main() {
 	if err := run(); err != nil {

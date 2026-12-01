@@ -33,6 +33,9 @@ func (h *AdminHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/products/{id}/variants", h.CreateVariant)
 	mux.HandleFunc("PUT /api/v1/admin/variants/{id}", h.UpdateVariant)
 	mux.HandleFunc("DELETE /api/v1/admin/variants/{id}", h.ArchiveVariant)
+	mux.HandleFunc("POST /api/v1/admin/variants/{id}/stock", h.AdjustStock)
+	mux.HandleFunc("GET /api/v1/admin/variants/{id}/movements", h.ListMovements)
+	mux.HandleFunc("PUT /api/v1/admin/variants/{id}/components", h.SetBundleComponents)
 
 	mux.HandleFunc("POST /api/v1/admin/products/{id}/images", h.CreateImage)
 	mux.HandleFunc("PUT /api/v1/admin/products/{id}/images/order", h.ReorderImages)
@@ -303,4 +306,48 @@ func adminIntDefault(raw string, fallback int) (int, error) {
 		return fallback, nil
 	}
 	return strconv.Atoi(raw)
+}
+
+func (h *AdminHandler) AdjustStock(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Mode     string `json:"mode"`
+		Quantity int    `json:"quantity"`
+		Reason   string `json:"reason"`
+		Note     string `json:"note"`
+	}
+	if err := platform.DecodeJSON(w, r, &input); err != nil {
+		platform.WriteError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "Datos de inventario inválidos.", nil, nil)
+		return
+	}
+	user, _ := admin.UserFromContext(r.Context())
+	variant, err := h.service.AdjustStock(r.Context(), r.PathValue("id"), input.Mode, input.Quantity, input.Reason, input.Note, user.ID)
+	if err != nil {
+		h.writeError(w, r, err)
+		return
+	}
+	platform.WriteJSON(w, http.StatusOK, variant)
+}
+
+func (h *AdminHandler) ListMovements(w http.ResponseWriter, r *http.Request) {
+	movements, err := h.service.ListMovements(r.Context(), r.PathValue("id"))
+	if err != nil {
+		h.writeError(w, r, err)
+		return
+	}
+	platform.WriteJSON(w, http.StatusOK, map[string]any{"data": movements})
+}
+
+func (h *AdminHandler) SetBundleComponents(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Components []BundleComponentInput `json:"components"`
+	}
+	if err := platform.DecodeJSON(w, r, &input); err != nil {
+		platform.WriteError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "Datos de combo inválidos.", nil, nil)
+		return
+	}
+	if err := h.service.SetBundleComponents(r.Context(), r.PathValue("id"), input.Components); err != nil {
+		h.writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
