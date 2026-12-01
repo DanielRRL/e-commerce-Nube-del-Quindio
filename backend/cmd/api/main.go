@@ -9,13 +9,15 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/admin"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/catalog"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/config"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/platform"
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/settings"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
 )
 
-const version = "0.1.0-b1"
+const version = "0.1.0-b2"
 
 func main() {
 	if err := run(); err != nil {
@@ -54,6 +56,19 @@ func run() error {
 
 	mediaService := platform.NewMediaService(cfg.MediaCacheDir)
 	mux.HandleFunc("GET /media/drive/{file_id}", platform.MediaHandler(mediaService, logger))
+
+	settingsService := settings.NewService(pool)
+	settings.NewHandler(settingsService).RegisterPublic(mux)
+
+	adminService := admin.NewService(pool, cfg.SessionTTL, cfg.BcryptCost)
+	adminHandler := admin.NewHandler(adminService, cfg.CookieSecure, cfg.SessionTTL, cfg.TrustProxy)
+	adminHandler.RegisterPublic(mux)
+
+	adminMux := http.NewServeMux()
+	adminHandler.RegisterProtected(adminMux)
+	catalog.NewAdminHandler(catalog.NewAdminService(pool, mediaService)).Register(adminMux)
+	settings.NewHandler(settingsService).RegisterAdmin(adminMux)
+	mux.Handle("/api/v1/admin/", admin.RequireAuth(adminService)(admin.CheckOrigin(cfg.AppURL)(adminMux)))
 
 	mux.HandleFunc("/", platform.NotFoundHandler())
 

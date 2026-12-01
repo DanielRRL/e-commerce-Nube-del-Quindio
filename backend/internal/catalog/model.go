@@ -54,12 +54,14 @@ type Variant struct {
 	PriceCOP          int64  `json:"price_cop"`
 	CompareAtPriceCOP *int64 `json:"compare_at_price_cop,omitempty"`
 	StockQuantity     int    `json:"stock_quantity"`
+	LowStockThreshold int    `json:"low_stock_threshold"`
 	TrackStock        bool   `json:"track_stock"`
 	ShippingClass     string `json:"shipping_class"`
 	RequiresAssembly  bool   `json:"requires_assembly"`
 	PackageCount      int    `json:"package_count"`
 	Specs             []Spec `json:"specs"`
 	SortOrder         int    `json:"sort_order"`
+	Active            bool   `json:"active"`
 	Available         bool   `json:"available"`
 	AvailabilityLabel string `json:"availability_label"`
 	SavingsCOP        *int64 `json:"savings_cop,omitempty"`
@@ -109,6 +111,7 @@ type Product struct {
 	Tags             []string          `json:"tags"`
 	Specs            []Spec            `json:"specs"`
 	IsBundle         bool              `json:"is_bundle"`
+	Status           string            `json:"status,omitempty"`
 	Featured         bool              `json:"featured"`
 	MetaTitle        string            `json:"meta_title,omitempty"`
 	MetaDescription  string            `json:"meta_description,omitempty"`
