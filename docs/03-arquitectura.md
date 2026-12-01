@@ -458,7 +458,7 @@ cd backend && go run ./cmd/api
 cd frontend && npm run dev
 ```
 
-- PostgreSQL en `localhost:5432`.
+- PostgreSQL en `localhost:5434` (el contenedor usa 5432 internamente; 5434 evita conflictos con un PostgreSQL local).
 - Go en `localhost:8080`.
 - Next en `localhost:3000`.
 - Next rewrite `/api` y `/media` a `localhost:8080`.

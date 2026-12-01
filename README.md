@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación funcional y técnica del MVP, con la Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) documentada como futuro. Aún no contiene la implementación.
+> **Estado:** documentación del MVP y **backend B0 implementado** (fundación, migraciones, health check, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -148,8 +148,11 @@ nube-quindio/
 │   ├── next.config.ts
 │   └── Dockerfile
 ├── docs/
+├── backend/
+│   └── .env.example
 ├── compose.yml
-├── .env.example
+├── go.work
+├── Makefile
 ├── AGENTS.md
 └── README.md
 ```
@@ -158,27 +161,29 @@ La Fase 3 añadirá `internal/whatsapp`, `internal/agent` y `cmd/mcp`; no forman
 
 ---
 
-## Comandos previstos
-
-Cuando exista la implementación:
+## Comandos
 
 ```bash
-# Base de datos local
+# Base de datos local (PostgreSQL en localhost:5434)
 docker compose up -d db
 
 # Backend
 cd backend
+cp .env.example .env
+set -a; source .env; set +a
+go run ./cmd/migrate
 go run ./cmd/api
 
-# Frontend
-cd frontend
-npm install
-npm run dev
+# Health check
+curl http://localhost:8080/api/v1/health
 
-# Migraciones y pruebas
-go run ./cmd/api -migrate
-go test ./...
+# Pruebas
+cd ..
+make test
+make test-integration
 ```
+
+El API aplica migraciones al arrancar. `make test-integration` crea `nube_test` y ejecuta los tests contra PostgreSQL real.
 
 ---
 
