@@ -1,8 +1,8 @@
 # 01 — Visión y alcance del MVP
 
-**Proyecto:** Nube Quindío  
-**Documento:** visión, alcance, supuestos y métricas  
-**Versión:** 1.0  
+**Proyecto:** Nube Quindío
+**Documento:** visión, alcance, supuestos y métricas
+**Versión:** 1.0
 **Estado:** definitivo para el MVP
 
 ---
@@ -198,6 +198,7 @@ No se inventan metas absolutas antes de tener datos. Se medirán desde el primer
 ### 7.4 No tendrá (Won't)
 
 - Pasarela de pagos online en el MVP.
+- WhatsApp Cloud API oficial, bandeja de conversaciones, copiloto, agente de IA o MCP en el MVP.
 - Cuentas de cliente, login, fidelización, puntos, referidos.
 - Cupones o motor de descuentos.
 - Reseñas propias, blog o wishlist.
@@ -271,6 +272,9 @@ No se inventan metas absolutas antes de tener datos. Se medirán desde el primer
 - Las tarifas de envío se definirán con el propietario antes del lanzamiento.
 - La facturación electrónica no es requisito del MVP.
 - El negocio revisará términos, privacidad y garantía con un abogado o contador.
+- El MVP no requiere empresa registrada, WABA ni WhatsApp Cloud API.
+- La empresa/RUT y la verificación de Meta se tramitarán antes de la Fase 3A/3D.
+- Wompi no se integra hasta tener empresa registrada, cuenta bancaria y vinculación de comercio.
 
 ---
 
@@ -282,7 +286,8 @@ No se inventan metas absolutas antes de tener datos. Se medirán desde el primer
 | Tarifas de envío mal definidas | Pedidos con flete incorrecto | Configurar zonas antes de lanzar y revisar con el propietario. |
 | Google Drive no es un CDN con SLA | Imágenes lentas o caídas | Proxy con caché local; migrar a S3/R2 si crece. |
 | Dos pedidos por la última unidad | Sobrevender | Descuento atómico al confirmar; conflicto 409; confirmación rápida. |
-| WhatsApp manual se vuelve cuello de botella | Ventas frías | Plantillas, panel claro y rutina diaria. |
+| WhatsApp manual se vuelve cuello de botella | Ventas frías | Plantillas, panel claro y rutina diaria; evaluar Fase 3A. |
+| API oficial/agente/Wompi se intentan implementar antes de tiempo | Retrasa el MVP y agrega riesgo | Mantener Fase 3 documentada como futuro; no implementar sin empresa/RUT y validación. |
 | Scope creep (cupones, cuentas, fidelización) | Retrasa el MVP | Documento de alcance y lista de “no hacer”. |
 | Competencia nacional con más presupuesto | Menos visibilidad | Google Business Profile, contenido local, entrega y asesoría. |
 | Drive con archivos privados o movidos | Imágenes rotas | Validación al guardar, instrucciones y carpeta estándar. |
@@ -305,3 +310,22 @@ El MVP se considera listo cuando:
 8. Hay políticas de privacidad, términos, envíos y garantía publicadas.
 9. Hay backups y un procedimiento de restauración probado.
 10. El negocio puede operar un día completo sin ayuda del desarrollador.
+
+El MVP **no** requiere empresa registrada, WhatsApp Cloud API, agente de IA, MCP ni Wompi. Esas capacidades se documentan como Fase 3 y solo se activan cuando el negocio tenga empresa/RUT, volumen de conversaciones y procesos probados.
+
+---
+
+## 12. Fase 3: WhatsApp oficial y agente
+
+La Fase 3 no reemplaza el MVP; lo complementa cuando exista una necesidad real.
+
+| Fase | Alcance | Requisito para activarla |
+|---|---|---|
+| **3A** | WhatsApp Cloud API + bandeja de atención humana + plantillas + opt-in. Sin IA. | Ideal: empresa/RUT en trámite; mínimo: portafolio no verificado con 250 destinatarios/24 h; 20–30 conversaciones/día o pérdida de mensajes. |
+| **3B** | Copiloto IA: sugiere respuestas, precio y envío; el humano aprueba. MCP de solo lectura. | 3A estable; 50+ conversaciones/semana; catálogo estable. |
+| **3C** | Agente autónomo controlado: responde, cotiza y crea pedido pendiente; handoff. | 3B con >80% de sugerencias aprobadas; menos de 1% de alucinaciones. |
+| **3D** | Cierre con Wompi, webhook idempotente y pruebas de concurrencia. | Empresa registrada; Wompi aprobado; 3C estable. |
+
+**Decisión actual:** no implementar la Fase 3 todavía. El MVP usa WhatsApp manual (`wa.me`) y cierra con transferencia o contraentrega.
+
+Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.

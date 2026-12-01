@@ -1,7 +1,7 @@
 # 03 — Arquitectura
 
-**Proyecto:** Nube Quindío  
-**Documento:** arquitectura definitiva del MVP  
+**Proyecto:** Nube Quindío
+**Documento:** arquitectura definitiva del MVP
 **Versión:** 1.0
 
 ---
@@ -538,10 +538,68 @@ frontend: npm ci && npm run lint && npm run build
 
 ---
 
-## 11. Decisiones relacionadas
+## 11. Arquitectura futura — Fase 3 (no implementada)
+
+Esta sección describe cómo se agregaría WhatsApp Cloud API, la bandeja humana, el copiloto y el agente. **No forma parte del MVP.**
+
+```mermaid
+flowchart LR
+    C[Cliente WhatsApp] --> M[Meta WhatsApp Cloud API]
+    M -->|webhook| API[Go API<br/>internal/whatsapp]
+    API --> DB[(PostgreSQL)]
+    API --> Q[agent_jobs]
+    Q --> AG[Agent worker<br/>internal/agent]
+    AG --> LLM[LLM con tool calling]
+    AG -->|MCP client| MCP[MCP Server<br/>cmd/mcp]
+    MCP -->|API interna| API
+    MCP -->|Graph API| M
+    ADMIN[Admin Next.js] --> API
+    ADMIN -->|inbox / handoff| DB
+```
+
+### Componentes futuros
+
+| Componente | Fase | Responsabilidad |
+|---|---|---|
+| `internal/whatsapp` | 3A | Webhook, firma HMAC, envío, plantillas, ventana 24 h, opt-in. |
+| `/admin/conversaciones` | 3A | Bandeja humana, historial, respuestas y handoff. |
+| `internal/mcp` + `cmd/mcp` | 3B | Servidor MCP con tools de catálogo, stock y envío. |
+| `internal/agent` | 3B/3C | Worker que construye contexto, llama al LLM y ejecuta tools. |
+| `agent_jobs` | 3B/3C | Cola en PostgreSQL con `FOR UPDATE SKIP LOCKED`. Sin Redis. |
+| Wompi | 3D | Link de pago, webhook idempotente y conciliación. |
+
+### Flujo futuro
+
+1. Meta envía el webhook.
+2. Go verifica `X-Hub-Signature-256`.
+3. Guarda el mensaje con `wamid` único y responde `200`.
+4. Actualiza la ventana de 24 h, el FEP y el opt-in.
+5. Si la conversación está en modo humano, no responde el bot.
+6. Si está en modo bot, encola un trabajo.
+7. El worker llama al LLM con las tools MCP.
+8. El MCP ejecuta contra la API interna o Graph API.
+9. Se guarda respuesta, costo y traza.
+10. Si hay handoff, se pausa el bot y se notifica al admin.
+
+### Reglas
+
+- El MCP no expone un `graph_api_request` genérico.
+- El token de WhatsApp no llega al LLM.
+- El agente no confirma pagos, stock ni precios.
+- La cola es PostgreSQL; no se agrega Redis.
+- Wompi solo se integra después de empresa registrada y pruebas de concurrencia.
+- La Fase 3A puede operar no verificada con 250 destinatarios/24 h, pero no se escala desde ahí.
+
+Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+---
+
+## 12. Decisiones relacionadas
 
 - `docs/10-decisiones-tecnicas.md` — ADRs.
 - `docs/06-imagenes-y-medios.md` — Drive y caché.
 - `docs/04-modelo-de-datos.md` — tablas y transacciones.
 - `docs/05-api.md` — contratos.
 - `docs/08-operacion-y-logistica.md` — operación.
+- `docs/11-whatsapp-oficial-y-agente.md` — Fase 3.
+- `docs/12-mcp-whatsapp.md` — MCP y tools.

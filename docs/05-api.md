@@ -1,8 +1,8 @@
 # 05 — API HTTP
 
-**Proyecto:** Nube Quindío  
-**Documento:** contratos de API del MVP  
-**Versión:** 1.0  
+**Proyecto:** Nube Quindío
+**Documento:** contratos de API del MVP
+**Versión:** 1.0
 **Base URL:** `/api/v1`
 
 ---
@@ -874,7 +874,7 @@ El estado de pago no bloquea el estado logístico; el admin puede confirmar un p
 - `POST /orders` requiere `idempotency_key` UUID.
 - Si la clave existe, devuelve el pedido original con `200` y `duplicate: true`.
 - `PATCH /admin/orders/{id}/status` es idempotente para `confirmed` y `cancelled`.
-- En fase 2, los webhooks de pago usarán una tabla `payment_events` con `provider_event_id` único.
+- En Fase 3D, los webhooks de pago usarán una tabla `payment_events` con `provider_event_id` único.
 
 ---
 
@@ -897,3 +897,97 @@ curl -s -X POST http://localhost:8080/api/v1/admin/media/drive/validate \
   -b cookies.txt \
   -d '{"url":"https://drive.google.com/file/d/FILE_ID/view"}'
 ```
+
+---
+
+## 11. API futura — Fase 3 (no implementada)
+
+> **Fase 3 — diseño futuro. No implementar en el MVP.**
+> Detalle de negocio: `docs/11-whatsapp-oficial-y-agente.md`.
+> Detalle de tools: `docs/12-mcp-whatsapp.md`.
+
+### 11.1 Webhook de WhatsApp
+
+```http
+GET  /api/v1/webhooks/whatsapp
+POST /api/v1/webhooks/whatsapp
+```
+
+`GET` verifica:
+
+- `hub.mode=subscribe`
+- `hub.verify_token` contra `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+- responde `hub.challenge`
+
+`POST`:
+
+- Verifica `X-Hub-Signature-256` con `WHATSAPP_APP_SECRET`.
+- Responde `200` rápido.
+- Guarda el evento con `wamid` / `event_key` único.
+- Procesa de forma asíncrona.
+
+### 11.2 Bandeja de conversaciones
+
+```http
+GET  /api/v1/admin/conversations
+GET  /api/v1/admin/conversations/{id}
+POST /api/v1/admin/conversations/{id}/takeover
+POST /api/v1/admin/conversations/{id}/release
+POST /api/v1/admin/conversations/{id}/messages
+POST /api/v1/admin/conversations/{id}/handoff
+```
+
+- `takeover`: pasa a `human` y pausa el bot.
+- `release`: devuelve a `bot` si el humano lo decide.
+- `messages`: envía texto o plantilla.
+- `handoff`: registra motivo y resumen.
+
+### 11.3 Plantillas
+
+```http
+GET  /api/v1/admin/whatsapp/templates
+POST /api/v1/admin/whatsapp/templates/sync
+```
+
+- `sync` consulta Meta y actualiza estado/categoría.
+- No se envía una plantilla sin estado `APPROVED`.
+
+### 11.4 Opt-in / opt-out
+
+```http
+POST /api/v1/admin/contacts/{wa_id}/opt-in
+POST /api/v1/admin/contacts/{wa_id}/opt-out
+```
+
+Guardan fuente, fecha y evidencia. El opt-out bloquea marketing.
+
+### 11.5 Link de pago (Fase 3D)
+
+```http
+POST /api/v1/admin/orders/{id}/payment-link
+```
+
+- Solo pedido pendiente.
+- Crea link Wompi.
+- No marca pagado.
+- El webhook de Wompi confirma el pago.
+
+### 11.6 Webhook de Wompi (Fase 3D)
+
+```http
+POST /api/v1/webhooks/wompi
+```
+
+- Verifica firma.
+- Idempotente por `provider_event_id`.
+- Confirma el pedido y descuenta stock en una transacción.
+- Responde `200` rápido.
+
+### 11.7 Reglas
+
+- No se implementan en el MVP.
+- El MCP es un servicio separado, no una ruta pública de esta API.
+- El token de WhatsApp no se expone al frontend.
+- Los webhooks no usan cookies de admin; usan firma HMAC.
+- Los endpoints de conversaciones requieren sesión de admin.
+- Wompi solo se activa después de empresa registrada y pruebas de concurrencia.

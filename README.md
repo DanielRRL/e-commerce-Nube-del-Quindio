@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación funcional y técnica del MVP. Aún no contiene la implementación.
+> **Estado:** documentación funcional y técnica del MVP, con la Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) documentada como futuro. Aún no contiene la implementación.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -52,13 +52,30 @@ No se usarán microservicios, Redis, colas, Kubernetes, ORM, GraphQL ni un CMS e
 - SEO técnico y local, metadatos para redes, sitemap y datos estructurados.
 - Políticas de privacidad, términos, envíos y garantía.
 
-**No incluye (fase 2 o posterior):**
+**No incluye (futuro):**
 
 - Pasarela de pagos online (Wompi, PSE, Nequi, tarjetas, Addi).
+- WhatsApp Cloud API oficial, bandeja de conversaciones, copiloto, agente de IA o MCP.
 - Cuentas de cliente, fidelización, puntos, referidos, cupones, reseñas o blog.
 - Facturación electrónica, POS, múltiples bodegas, roles o aplicación móvil.
 - Integración con transportadoras nacionales, motor de volumetría u optimización de rutas.
 - S3, Cloudinary u otro servicio de almacenamiento de imágenes en el MVP.
+
+> **Decisión actual:** el MVP usa WhatsApp manual (`wa.me` + WhatsApp Business). La API oficial, la bandeja humana, el copiloto, el agente y Wompi se documentan como **Fase 3**, después de validar ventas y de registrar la empresa. Ver `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+---
+
+## Roadmap resumido
+
+| Etapa | Qué incluye | Estado |
+|---|---|---|
+| **MVP** | Tienda, catálogo, combos, stock, pedidos, envíos, panel admin y WhatsApp manual. | En desarrollo documental. |
+| **Fase 3A** | WhatsApp Cloud API oficial + bandeja de atención humana + plantillas + opt-in. Sin IA. | Futuro. |
+| **Fase 3B** | Copiloto de IA: sugiere respuestas, el humano aprueba. MCP de solo lectura. | Futuro. |
+| **Fase 3C** | Agente autónomo controlado: responde, cotiza y crea pedido pendiente; handoff. | Futuro. |
+| **Fase 3D** | Cierre con Wompi, webhook idempotente y pruebas de concurrencia. | Futuro. |
+
+La Fase 3A no reemplaza el MVP: lo complementa cuando el volumen de conversaciones lo justifique. Wompi y el cierre automático llegan después de tener empresa registrada y validar la concurrencia.
 
 ---
 
@@ -95,8 +112,10 @@ Detalle completo: [`docs/06-imagenes-y-medios.md`](docs/06-imagenes-y-medios.md)
 | [`docs/06-imagenes-y-medios.md`](docs/06-imagenes-y-medios.md) | Google Drive, normalización, validación, proxy, caché y operación. |
 | [`docs/07-frontend-y-ux.md`](docs/07-frontend-y-ux.md) | Rutas, páginas, componentes, diseño, SEO, analytics y admin. |
 | [`docs/08-operacion-y-logistica.md`](docs/08-operacion-y-logistica.md) | Ciclo del pedido, envíos, WhatsApp, rutina, backups y lanzamiento. |
-| [`docs/09-plan-de-entrega.md`](docs/09-plan-de-entrega.md) | Nodos N0–N6, criterios de aceptación, estimaciones y fase 2. |
+| [`docs/09-plan-de-entrega.md`](docs/09-plan-de-entrega.md) | Nodos N0–N6 del MVP y Fase 3 posterior. |
 | [`docs/10-decisiones-tecnicas.md`](docs/10-decisiones-tecnicas.md) | ADRs y decisiones de arquitectura. |
+| [`docs/11-whatsapp-oficial-y-agente.md`](docs/11-whatsapp-oficial-y-agente.md) | WhatsApp Cloud API, precios, requisitos, atención humana, copiloto y agente. **Fase 3.** |
+| [`docs/12-mcp-whatsapp.md`](docs/12-mcp-whatsapp.md) | Servidor MCP, tools, seguridad, idempotencia y pruebas. **Fase 3.** |
 | [`AGENTS.md`](AGENTS.md) | Reglas y mapa de contexto para futuros agentes o desarrolladores. |
 
 ---
@@ -134,6 +153,8 @@ nube-quindio/
 ├── AGENTS.md
 └── README.md
 ```
+
+La Fase 3 añadirá `internal/whatsapp`, `internal/agent` y `cmd/mcp`; no forman parte del MVP.
 
 ---
 

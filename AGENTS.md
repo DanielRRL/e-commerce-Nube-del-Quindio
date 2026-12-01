@@ -10,7 +10,8 @@ La documentación está dividida en nodos para que no sea necesario leer todo. *
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-- Venta asistida por WhatsApp en el MVP.
+- Venta asistida por WhatsApp manual en el MVP (`wa.me` + WhatsApp Business app).
+- WhatsApp Cloud API, agente, MCP y Wompi son Fase 3, no MVP.
 - Catálogo pequeño: 10–30 productos, 100–300 variantes.
 - Un solo administrador y una sola bodega.
 - Español Colombia; una moneda (COP); una sola tienda.
@@ -45,6 +46,8 @@ No agregar frameworks HTTP (Gin, Echo, Chi), ORM (GORM, Ent, Prisma), GraphQL, R
 | Cambiar logística, pedidos o backups | `docs/08-operacion-y-logistica.md` |
 | Planear entregas o fases | `docs/09-plan-de-entrega.md` |
 | Entender una decisión técnica | `docs/10-decisiones-tecnicas.md` |
+| WhatsApp oficial, agente o copiloto | `docs/11-whatsapp-oficial-y-agente.md` |
+| MCP, tools y seguridad del agente | `docs/12-mcp-whatsapp.md` |
 
 ---
 
@@ -137,13 +140,41 @@ Detalle: `docs/06-imagenes-y-medios.md`.
 
 ---
 
-## 10. No agregar sin una decisión explícita
+## 10. Fase 3 — WhatsApp oficial, agente y MCP
+
+**No implementar en el MVP.** El MVP usa WhatsApp manual (`wa.me` + WhatsApp Business app).
+
+La Fase 3 está documentada, no autorizada:
+
+1. **3A — Canal oficial + bandeja humana.** WhatsApp Cloud API, webhook, plantillas, opt-in y `/admin/conversaciones`. Sin IA.
+2. **3B — Copiloto IA.** MCP de solo lectura (catálogo, stock, envío). La IA sugiere; el humano aprueba.
+3. **3C — Agente autónomo controlado.** Responde, cotiza y crea pedido pendiente; handoff obligatorio.
+4. **3D — Cierre con Wompi.** Solo después de empresa registrada, Wompi aprobado y pruebas de concurrencia.
+
+Reglas:
+
+- No implementar `internal/whatsapp`, `internal/agent`, `cmd/mcp` ni tablas `whatsapp_*`/`agent_*` hasta que la Fase 3 esté aprobada.
+- No integrar Wompi hasta tener empresa/RUT, cuenta bancaria y vinculación de comercio.
+- No comprar número dedicado ni crear WABA en el MVP.
+- El MCP nunca expone un `graph_api_request` genérico.
+- El agente nunca confirma pagos, stock ni precios.
+- Toda conversación requiere opt-in; el opt-out es inmediato.
+- Todo handoff debe quedar auditado.
+- Las tarifas de Meta se consultan con fecha y fuente; no se hardcodean.
+- Si no hay empresa registrada, la Fase 3A puede operar no verificada con límites (250 destinatarios/24 h), pero no se escala desde ahí.
+
+Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+---
+
+## 11. No agregar sin una decisión explícita
 
 - Microservicios, Redis, colas, Kafka, Kubernetes.
 - ORM, GraphQL, gRPC.
 - Cuentas de cliente, login de compradores, fidelización, puntos, cupones, reseñas, blog, wishlist.
 - POS, facturación electrónica, múltiples bodegas, múltiples roles.
 - Pasarela de pagos en el MVP.
+- WhatsApp Cloud API, bandeja de conversaciones, copiloto, agente IA o MCP en el MVP.
 - S3, Cloudinary, uploads multipart o biblioteca de medios.
 - Motor de volumetría, transportadoras nacionales, optimización de rutas.
 - CMS externo, app móvil, multi-idioma, multi-moneda.
@@ -151,7 +182,7 @@ Detalle: `docs/06-imagenes-y-medios.md`.
 
 ---
 
-## 11. Comandos previstos
+## 12. Comandos previstos
 
 ```bash
 # Base de datos
@@ -173,7 +204,7 @@ npm run build
 
 ---
 
-## 12. Definition of Done
+## 13. Definition of Done
 
 Una tarea está terminada cuando:
 

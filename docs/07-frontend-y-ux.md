@@ -1,8 +1,8 @@
 # 07 — Frontend y UX
 
-**Proyecto:** Nube Quindío  
-**Documento:** arquitectura de frontend, diseño de interfaz y experiencia  
-**Versión:** 1.0  
+**Proyecto:** Nube Quindío
+**Documento:** arquitectura de frontend, diseño de interfaz y experiencia
+**Versión:** 1.0
 **Stack:** Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4
 
 ---
@@ -624,3 +624,122 @@ Evitar:
 8. El admin puede crear producto, variante, imagen y combo sin SQL.
 9. El panel de pedidos es usable en celular.
 10. No hay errores de hydration en consola.
+
+---
+
+## 16. Fase 3 — Bandeja de conversaciones y copiloto (no MVP)
+
+> **Fase 3 — diseño futuro. No implementar en el MVP.**
+> Negocio: `docs/11-whatsapp-oficial-y-agente.md`.
+> MCP: `docs/12-mcp-whatsapp.md`.
+
+### 16.1 Rutas futuras
+
+```text
+/admin/conversaciones
+/admin/conversaciones/[id]
+/admin/whatsapp/plantillas
+/admin/whatsapp/opt-in
+```
+
+### 16.2 Bandeja de conversaciones
+
+- Lista con:
+  - nombre y teléfono,
+  - último mensaje,
+  - estado `bot` / `human` / `closed`,
+  - etiqueta de opt-in,
+  - pedido asociado,
+  - tiempo desde el último mensaje.
+- Filtros: pendientes, míos, bot, humanos, cerrados.
+- Contador de no leídos.
+- Asignación a asesor.
+- Botón “Tomar conversación” y “Devolver al bot”.
+
+### 16.3 Chat
+
+- Historial de mensajes entrantes y salientes.
+- Indicador de ventana de 24 h.
+- Estado de entrega/lectura.
+- Envío de texto y plantillas.
+- Adjuntar imagen o documento (solo si la API lo permite).
+- Notas internas separadas del chat.
+- Datos del cliente y pedidos asociados.
+- Botón de handoff.
+
+### 16.4 Copiloto
+
+- Panel lateral con sugerencia del agente.
+- Botones:
+  - “Usar sugerencia”,
+  - “Editar”,
+  - “Descartar”.
+- La sugerencia muestra:
+  - producto y variante,
+  - precio,
+  - stock,
+  - envío,
+  - fuentes/tools usadas.
+- El humano siempre envía; el copiloto no envía solo.
+- Si el copiloto no tiene un dato, muestra “No consultado” y no inventa.
+
+### 16.5 Agente autónomo
+
+- Badge “Agente” en la conversación.
+- Botón “Pausar agente”.
+- Handoff con resumen.
+- Panel de estado:
+  - ventana 24 h,
+  - FEP,
+  - opt-in,
+  - última tool,
+  - costo estimado.
+- El agente nunca muestra datos de tarjeta.
+- Si el cliente pide humano, se pasa de inmediato.
+
+### 16.6 Plantillas y opt-in
+
+- Lista de plantillas con estado `APPROVED`, `PENDING`, `REJECTED`.
+- Categoría, idioma y calidad.
+- Botón “Sincronizar con Meta”.
+- Centro de opt-in por contacto:
+  - fuente,
+  - fecha,
+  - categorías,
+  - estado,
+  - botón de baja.
+
+### 16.7 Componentes futuros
+
+```text
+components/admin/
+├── ConversationList.tsx
+├── ConversationChat.tsx
+├── MessageBubble.tsx
+├── WindowStatus.tsx
+├── CopilotPanel.tsx
+├── HandoffDialog.tsx
+├── TemplatePicker.tsx
+└── OptInBadge.tsx
+```
+
+### 16.8 Reglas de UX
+
+- No mostrar el token ni el prompt del sistema.
+- No permitir que el agente envíe marketing sin opt-in.
+- No permitir cerrar una conversación sin resolver o handoff.
+- No mostrar datos de otros contactos.
+- Mobile-first para responder desde el celular.
+- El asesor debe poder tomar control en un clic.
+- El historial debe ser claro y auditables.
+
+### 16.9 Criterios de aceptación futuros
+
+1. El asesor ve y responde conversaciones.
+2. El copiloto sugiere sin enviar.
+3. El agente se pausa al hacer handoff.
+4. El opt-in/opt-out se ve y se respeta.
+5. La ventana de 24 h se muestra.
+6. El costo por conversación se ve.
+7. No se muestran datos de otros contactos.
+8. El MVP no depende de esta pantalla.

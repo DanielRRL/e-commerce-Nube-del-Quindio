@@ -1,7 +1,7 @@
 # 10 — Decisiones técnicas (ADR)
 
-**Proyecto:** Nube Quindío  
-**Documento:** registro de decisiones de arquitectura  
+**Proyecto:** Nube Quindío
+**Documento:** registro de decisiones de arquitectura
 **Versión:** 1.0
 
 Cada ADR describe el contexto, la decisión, las consecuencias y las alternativas consideradas.
@@ -79,7 +79,7 @@ Cada ADR describe el contexto, la decisión, las consecuencias y las alternativa
 - Menos stock bloqueado.
 - Dos pedidos pueden competir por la última unidad; el primero confirmado gana, el segundo recibe `409`.
 - El admin debe confirmar rápido.
-- Si se integra pago online, se agrega reserva con TTL en fase 2.
+- Si se integra pago online, se agrega reserva con TTL en Fase 3D.
 
 **Alternativas descartadas:** reservar al crear, descontar al crear, stock negativo con backorder.
 
@@ -96,7 +96,7 @@ Cada ADR describe el contexto, la decisión, las consecuencias y las alternativa
 - Menos fricción y menos datos personales.
 - No hay recompra automatizada ni historial de cliente.
 - El admin busca pedidos por teléfono/nombre.
-- Se puede agregar cuentas en fase 2 sin romper pedidos.
+- Se pueden agregar cuentas en una fase posterior sin romper pedidos.
 
 **Alternativas descartadas:** registro obligatorio, login social, CRM.
 
@@ -158,7 +158,7 @@ Cada ADR describe el contexto, la decisión, las consecuencias y las alternativa
 
 **Contexto:** el ticket es alto, la venta requiere asesoría y el negocio ya usa WhatsApp. Una pasarela agrega integración, webhooks, conciliación y soporte.
 
-**Decisión:** el MVP crea el pedido y ofrece un enlace `wa.me` con el resumen. Pagos: WhatsApp, transferencia y contraentrega configurable. Wompi en fase 2.
+**Decisión:** el MVP crea el pedido y ofrece un enlace `wa.me` con el resumen. Pagos: WhatsApp, transferencia y contraentrega configurable. Wompi en Fase 3D.
 
 **Consecuencias:**
 
@@ -237,6 +237,89 @@ Cada ADR describe el contexto, la decisión, las consecuencias y las alternativa
 
 ---
 
+## ADR-013 — WhatsApp manual en el MVP; Cloud API diferida
+
+**Contexto:** no hay empresa registrada y el MVP necesita vender ya. La API oficial agrega WABA, número dedicado, método de pago, plantillas, opt-in, verificación y ventana de 24 h.
+
+**Decisión:** el MVP usa WhatsApp manual (`wa.me` + WhatsApp Business app). La API oficial se implementa en Fase 3A, después de validar ventas y de registrar la empresa.
+
+**Consecuencias:**
+
+- No hay costo por mensaje de Meta en el MVP.
+- No hay plantillas, métricas automáticas ni bandeja de conversaciones.
+- La operación depende de WhatsApp Business y del tiempo humano.
+- La Fase 3A queda documentada, no implementada.
+
+**Alternativas descartadas:** API oficial desde el día 1, BSP, Meta Business Agent.
+
+---
+
+## ADR-014 — Atención humana antes de IA
+
+**Contexto:** el ticket es alto y no hay conversaciones históricas. Un agente autónomo antes de validar catálogo, stock, envíos y objeciones es riesgoso.
+
+**Decisión:** primero Fase 3A (bandeja humana, sin IA), luego Fase 3B (copiloto que sugiere y el humano aprueba), luego Fase 3C (agente autónomo con handoff). La autonomía se activa con métricas, no por calendario.
+
+**Consecuencias:**
+
+- Menos riesgo de alucinaciones y reclamos.
+- Se generan datos reales para prompts, plantillas y evaluación.
+- La automatización llega más tarde, pero con base.
+
+**Alternativas descartadas:** agente autónomo desde el inicio, chatbot de reglas rígidas.
+
+---
+
+## ADR-015 — MCP con tools estrechas y red privada
+
+**Contexto:** el agente necesita consultar catálogo, stock, envíos y crear pedidos, pero no debe tener acceso a Graph API, SQL ni secretos.
+
+**Decisión:** servidor MCP en Go, Streamable HTTP, red privada y Bearer token. Tools estrechas que llaman a la API interna o a Graph API. Sin `graph_api_request` genérico. Sin tools para cambiar precios, stock o marcar pagos.
+
+**Consecuencias:**
+
+- Mayor seguridad y auditoría.
+- Un servicio adicional (`cmd/mcp`), justificado por el aislamiento.
+- El MCP no duplica reglas de negocio.
+- El agente no ve tokens ni datos de otros contactos.
+
+**Alternativas descartadas:** acceso directo a Graph API desde el LLM, tool genérica, SQL desde el agente.
+
+---
+
+## ADR-016 — Wompi después de empresa registrada y pruebas de concurrencia
+
+**Contexto:** Wompi exige vinculación de comercio, RUT, cuenta bancaria y webhooks. Un cierre automático con pago antes de probar concurrencia puede cobrar dos veces o dejar stock inconsistente.
+
+**Decisión:** Wompi se integra en Fase 3D, solo después de empresa registrada, vinculación aprobada, webhooks idempotentes y pruebas de pago duplicado, pago tardío, última unidad y reembolso.
+
+**Consecuencias:**
+
+- El MVP sigue con transferencia, contraentrega y confirmación humana.
+- Menos riesgo financiero y operativo.
+- La Fase 3D se activa cuando la operación y la empresa estén listas.
+
+**Alternativas descartadas:** Wompi desde el MVP, link de pago sin webhook, confirmación manual sin conciliación.
+
+---
+
+## ADR-017 — Opt-in y ventana de 24 h como reglas de negocio
+
+**Contexto:** WhatsApp exige opt-in y solo permite mensajes libres dentro de la ventana de 24 h. Enviar marketing sin permiso afecta la calidad y puede bloquear el número.
+
+**Decisión:** modelar `whatsapp_contacts` con opt-in/opt-out, `whatsapp_conversations` con `csw_expires_at` y `fep_expires_at`, y `whatsapp_templates` con categoría/estado. El agente y la bandeja validan estas reglas antes de enviar.
+
+**Consecuencias:**
+
+- Cumplimiento de políticas de Meta.
+- Menos spam y mejor calidad.
+- Se necesita UI de opt-in y plantillas en Fase 3.
+- El agente no puede enviar marketing a contactos sin permiso.
+
+**Alternativas descartadas:** opt-in informal, envío masivo sin control, ignorar la ventana de 24 h.
+
+---
+
 ## Resumen
 
 | ADR | Decisión |
@@ -253,3 +336,8 @@ Cada ADR describe el contexto, la decisión, las consecuencias y las alternativa
 | 010 | Google Drive + caché local |
 | 011 | Specs JSONB + columnas |
 | 012 | Sin fidelización/cupones/reseñas |
+| 013 | WhatsApp manual en MVP; Cloud API diferida |
+| 014 | Atención humana antes de IA |
+| 015 | MCP con tools estrechas y red privada |
+| 016 | Wompi después de empresa y concurrencia |
+| 017 | Opt-in y ventana de 24 h como reglas |

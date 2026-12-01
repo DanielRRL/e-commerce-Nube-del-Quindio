@@ -1,7 +1,7 @@
 # 09 — Plan de entrega
 
-**Proyecto:** Nube Quindío  
-**Documento:** nodos de implementación, criterios de aceptación y fases  
+**Proyecto:** Nube Quindío
+**Documento:** nodos de implementación, criterios de aceptación y fases
 **Versión:** 1.0
 
 ---
@@ -235,7 +235,7 @@ Con dedicación parcial, el calendario real puede ser 5–8 semanas. La estimaci
 
 ---
 
-## 4. Fase 2
+## 4. Backlog posterior al MVP
 
 Solo después de validar ventas y operación:
 
@@ -248,11 +248,11 @@ Solo después de validar ventas y operación:
 7. **Cupones:** solo si el negocio los necesita.
 8. **Cuentas de cliente:** solo si mejora la recompra.
 9. **Facturación electrónica:** integración con proveedor.
-10. **WhatsApp Cloud API:** automatizaciones.
+10. **WhatsApp Cloud API y agente:** ver sección 10 y `docs/11-whatsapp-oficial-y-agente.md`.
 11. **Reportes:** ventas por producto, margen, conversión.
 12. **Roles:** vendedor, bodega, domiciliario.
 
-Nada de esto se implementa en el MVP.
+Nada de esto se implementa en el MVP. Wompi y WhatsApp oficial tienen dependencias y fases propias; ver la sección 10 y `docs/11-whatsapp-oficial-y-agente.md`.
 
 ---
 
@@ -388,3 +388,122 @@ Se puede paralelizar:
 - Google Business Profile mientras se hace N6.
 
 No se recomienda empezar por la pasarela de pagos. El negocio puede vender por WhatsApp desde N4.
+
+---
+
+## 10. Fase 3 — WhatsApp oficial y agente (post-MVP, no comprometida)
+
+> **Fase 3 — diseño futuro. No implementar en el MVP.**
+> Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+### N7 — 3A: WhatsApp oficial + bandeja humana
+
+**Alcance:**
+
+- Meta Business Portfolio, número dedicado y WABA.
+- Webhook con verificación de firma.
+- Envío/recepción de texto y plantillas.
+- Bandeja `/admin/conversaciones`.
+- Opt-in/opt-out.
+- Historial, estados y métricas.
+- Sin IA, sin MCP, sin agente.
+
+**Criterio de aceptación:**
+
+- Un mensaje entrante aparece en la bandeja.
+- El asesor responde dentro de la ventana de 24 h.
+- Fuera de la ventana solo se envía plantilla aprobada.
+- El opt-out bloquea marketing.
+- El webhook duplicado no duplica mensajes.
+
+**Estimación:** 5–7 días.
+
+**Requisitos:** número, método de pago y plantillas. Idealmente empresa/RUT; mínimo portafolio no verificado con 250 destinatarios/24 h.
+
+---
+
+### N8 — 3B: Copiloto IA + MCP de lectura
+
+**Alcance:**
+
+- Servidor MCP privado.
+- Tools de catálogo, stock y envío.
+- LLM que sugiere respuesta.
+- El humano aprueba, edita o descarta.
+- No envía automáticamente.
+- No crea pedidos.
+
+**Criterio de aceptación:**
+
+- La sugerencia cita producto, variante y cotización.
+- El copiloto no inventa precios ni stock.
+- El humano siempre confirma el envío.
+- Se registran aprobaciones, ediciones y descartes.
+
+**Estimación:** 4–6 días.
+
+**Requisito:** N7 estable con conversaciones reales.
+
+---
+
+### N9 — 3C: Agente autónomo controlado
+
+**Alcance:**
+
+- Respuestas automáticas dentro de la ventana de 24 h.
+- Catálogo, stock y cotización con tools.
+- Creación de pedido pendiente.
+- Handoff obligatorio.
+- Límites de mensajes, tokens y costo.
+- No confirma pagos, stock ni precios.
+
+**Criterio de aceptación:**
+
+- El agente responde y cotiza sin inventar.
+- Crea pedido pendiente con idempotencia.
+- Hace handoff en casos sensibles.
+- No responde fuera de la ventana sin plantilla.
+- Se mide costo y calidad.
+
+**Estimación:** 7–10 días.
+
+**Requisito:** N8 con >80% de aprobación y <1% de alucinaciones.
+
+---
+
+### N10 — 3D: Cierre con Wompi
+
+**Alcance:**
+
+- Vinculación de comercio Wompi.
+- Link de pago.
+- Webhook idempotente.
+- Confirmación de pago y stock.
+- Conciliación y reembolsos.
+- Pruebas de concurrencia.
+
+**Criterio de aceptación:**
+
+- Pago aprobado confirma pedido y descuenta stock.
+- Webhook repetido no duplica.
+- Pago tardío y reembolso se manejan.
+- Última unidad no deja stock negativo.
+- No se marca pagado sin webhook o confirmación humana.
+
+**Estimación:** 5–8 días.
+
+**Requisito:** empresa registrada, Wompi aprobado, N9 estable.
+
+---
+
+### Resumen Fase 3
+
+| Nodo | Días |
+|---|---:|
+| N7 3A | 5–7 |
+| N8 3B | 4–6 |
+| N9 3C | 7–10 |
+| N10 3D | 5–8 |
+| **Total** | **21–31 días** |
+
+No se compromete en el MVP. Se activa solo si se cumplen las señales de `docs/08-operacion-y-logistica.md` y `docs/11-whatsapp-oficial-y-agente.md`.

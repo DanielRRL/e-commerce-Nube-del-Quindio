@@ -1,8 +1,8 @@
 # 04 — Modelo de datos
 
-**Proyecto:** Nube Quindío  
-**Documento:** modelo relacional, DDL, structs Go y políticas de datos  
-**Versión:** 1.0  
+**Proyecto:** Nube Quindío
+**Documento:** modelo relacional, DDL, structs Go y políticas de datos
+**Versión:** 1.0
 **Motor:** PostgreSQL 18
 
 ---
@@ -628,7 +628,7 @@ Para un negocio que cierra por WhatsApp, reservar stock en cada pedido pendiente
 - descontar al confirmar,
 - resolver el conflicto con `409` si alguien más confirmó primero.
 
-Si en fase 2 se integra pago online, se agrega una reserva con vencimiento (`stock_reservations`) antes de iniciar el pago.
+Si en Fase 3D se integra pago online, se agrega una reserva con vencimiento (`stock_reservations`) antes de iniciar el pago.
 
 ---
 
@@ -772,3 +772,200 @@ El administrador no se crea en SQL. `cmd/api` verifica si existe y, si no, lo cr
 - La caché de imágenes no se respalda; se reconstruye desde Drive.
 - Los enlaces de Drive deben estar respaldados en la base y en una carpeta de Drive del negocio.
 - Probar restauración antes del lanzamiento.
+
+---
+
+## Anexo A — Fase 3: WhatsApp oficial y agente (no MVP)
+
+> Estas tablas y columnas **no forman parte de `00001_init.sql`**. Se agregan solo cuando la Fase 3 sea aprobada.
+
+### A.1 Tablas propuestas
+
+| Tabla | Propósito |
+|---|---|
+| `whatsapp_contacts` | Contacto, `wa_id`, opt-in, opt-out y última interacción. |
+| `whatsapp_conversations` | Estado `bot`/`human`/`closed`, ventana 24 h, FEP, asesor y resumen. |
+| `whatsapp_messages` | Mensajes, `wamid` único, estado, pricing y costo. |
+| `whatsapp_templates` | Plantillas, categoría, idioma, estado y componentes. |
+| `webhook_events` | Idempotencia de webhooks y payload crudo. |
+| `agent_jobs` | Cola de trabajos del agente en PostgreSQL. |
+| `agent_runs` | Modelo, tokens, costo, tools, latencia y resultado. |
+| `agent_handoffs` | Motivo, resumen, asesor y resolución. |
+| `whatsapp_rates` | Tarifas por mercado/categoría/vigencia en micros de COP. |
+
+### A.2 Campos clave
+
+```sql
+-- Contacto de WhatsApp
+whatsapp_contacts(
+    id UUID PK,
+    wa_id TEXT UNIQUE NOT NULL,
+    phone TEXT,
+    name TEXT,
+    opt_in_marketing_at TIMESTAMPTZ,
+    opt_in_source TEXT,
+    opt_out_at TIMESTAMPTZ,
+    last_seen_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ
+)
+
+-- Conversación
+whatsapp_conversations(
+    id UUID PK,
+    contact_id UUID REFERENCES whatsapp_contacts(id),
+    status TEXT CHECK (status IN ('bot', 'human', 'closed')),
+    csw_expires_at TIMESTAMPTZ,
+    fep_expires_at TIMESTAMPTZ,
+    assigned_admin_id UUID REFERENCES admin_users(id),
+    summary TEXT,
+    last_user_message_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ
+)
+
+-- Mensaje
+whatsapp_messages(
+    id UUID PK,
+    conversation_id UUID REFERENCES whatsapp_conversations(id),
+    wamid TEXT UNIQUE,
+    direction TEXT CHECK (direction IN ('in', 'out')),
+    type TEXT,
+    body TEXT,
+    media_id TEXT,
+    template_name TEXT,
+    status TEXT,
+    pricing_category TEXT,
+    pricing_billable BOOLEAN,
+    pricing_model TEXT,
+    cost_micros_cop BIGINT,
+    error_code TEXT,
+    created_at TIMESTAMPTZ
+)
+
+-- Plantilla
+whatsapp_templates(
+    id UUID PK,
+    name TEXT NOT NULL,
+    language TEXT NOT NULL,
+    category TEXT CHECK (category IN ('marketing', 'utility', 'authentication')),
+    status TEXT,
+    components JSONB,
+    last_synced_at TIMESTAMPTZ,
+    UNIQUE (name, language)
+)
+
+-- Idempotencia de webhooks
+webhook_events(
+    id UUID PK,
+    provider TEXT NOT NULL,
+    event_key TEXT UNIQUE NOT NULL,
+    payload JSONB NOT NULL,
+    processed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ
+)
+
+-- Cola del agente
+agent_jobs(
+    id UUID PK,
+    conversation_id UUID REFERENCES whatsapp_conversations(id),
+    inbound_message_id UUID REFERENCES whatsapp_messages(id),
+    status TEXT CHECK (status IN ('pending', 'processing', 'done', 'failed')),
+    attempts INT NOT NULL DEFAULT 0,
+    available_at TIMESTAMPTZ NOT NULL,
+    locked_at TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ
+)
+
+-- Ejecución del agente
+agent_runs(
+    id UUID PK,
+    conversation_id UUID REFERENCES whatsapp_conversations(id),
+    trigger_message_id UUID REFERENCES whatsapp_messages(id),
+    model TEXT,
+    input_tokens INT,
+    output_tokens INT,
+    cost_micros_cop BIGINT,
+    latency_ms INT,
+    tool_calls JSONB,
+    status TEXT,
+    created_at TIMESTAMPTZ
+)
+
+-- Handoff
+agent_handoffs(
+    id UUID PK,
+    conversation_id UUID REFERENCES whatsapp_conversations(id),
+    reason TEXT NOT NULL,
+    summary TEXT,
+    assigned_admin_id UUID REFERENCES admin_users(id),
+    resolved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ
+)
+
+-- Tarifas de Meta (fracciones en micros de COP)
+whatsapp_rates(
+    id UUID PK,
+    market TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'COP',
+    category TEXT NOT NULL,
+    rate_micros_cop BIGINT NOT NULL,
+    effective_from DATE NOT NULL,
+    effective_to DATE,
+    source_url TEXT,
+    created_at TIMESTAMPTZ
+)
+```
+
+### A.3 Cambios en `orders`
+
+```sql
+ALTER TABLE orders
+    ADD COLUMN source TEXT NOT NULL DEFAULT 'web'
+        CHECK (source IN ('web', 'whatsapp_agent', 'whatsapp_human')),
+    ADD COLUMN whatsapp_conversation_id UUID
+        REFERENCES whatsapp_conversations(id) ON DELETE SET NULL,
+    ADD COLUMN payment_provider TEXT,
+    ADD COLUMN payment_link_url TEXT;
+```
+
+### A.4 Reglas
+
+- `wamid` es único para evitar duplicados.
+- `webhook_events.event_key` es único.
+- `agent_jobs` se procesa con `FOR UPDATE SKIP LOCKED`; no requiere Redis.
+- `whatsapp_rates.rate_micros_cop` evita floats en tarifas fraccionarias.
+- El agente no puede confirmar pagos ni modificar stock/precios.
+- Las tablas de Fase 3 no se crean en el MVP.
+- No se agrega búsqueda vectorial: el catálogo se consulta con tools y SQL.
+
+### A.5 Tablas Wompi (Fase 3D)
+
+```sql
+payment_events(
+    id UUID PK,
+    provider TEXT NOT NULL DEFAULT 'wompi',
+    provider_event_id TEXT UNIQUE NOT NULL,
+    order_id UUID REFERENCES orders(id),
+    payload JSONB NOT NULL,
+    processed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ
+)
+
+stock_reservations(
+    id UUID PK,
+    variant_id UUID REFERENCES product_variants(id),
+    order_id UUID REFERENCES orders(id),
+    quantity INT NOT NULL CHECK (quantity > 0),
+    expires_at TIMESTAMPTZ NOT NULL,
+    released_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ
+)
+```
+
+- `payment_events.provider_event_id` único garantiza idempotencia.
+- La reserva de stock se usa solo cuando se inicia un pago online.
+- Al confirmar el pago, la reserva se convierte en movimiento `sale`.
+- Al expirar o cancelar, se libera.
+- Wompi no se integra hasta empresa registrada y pruebas de concurrencia.

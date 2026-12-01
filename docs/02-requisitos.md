@@ -1,7 +1,7 @@
 # 02 — Requisitos funcionales y no funcionales
 
-**Proyecto:** Nube Quindío  
-**Documento:** levantamiento definitivo de requisitos del MVP  
+**Proyecto:** Nube Quindío
+**Documento:** levantamiento definitivo de requisitos del MVP
 **Versión:** 1.0
 
 ---
@@ -254,11 +254,71 @@ La nomenclatura usa módulos:
 
 ---
 
-## 4. Fuera del MVP
+## 4. Requisitos futuros — Fase 3 (no MVP)
+
+Estos requisitos están documentados, pero **no se implementan en el MVP**. Dependen de empresa/RUT, volumen de conversaciones, verificación de Meta y, para pagos, de Wompi.
+
+### 4.1 WhatsApp oficial y atención humana (3A)
+
+| ID | Requisito | Criterio de aceptación |
+|---|---|---|
+| F3-WA-01 | Integrar WhatsApp Cloud API oficial. | Un número dedicado envía y recibe mensajes a través de Meta. |
+| F3-WA-02 | Verificar webhook con token y firma HMAC. | Un payload sin firma válida se rechaza. |
+| F3-WA-03 | Guardar mensajes y estados con `wamid` único. | Un webhook duplicado no crea dos mensajes. |
+| F3-WA-04 | Enviar texto libre solo dentro de la ventana de 24 h. | Fuera de la ventana se bloquea y se sugiere plantilla. |
+| F3-WA-05 | Gestionar plantillas aprobadas de utilidad y marketing. | No se envía una plantilla no aprobada. |
+| F3-WA-06 | Registrar opt-in y opt-out con fuente y fecha. | El marketing se bloquea para contactos sin opt-in o con opt-out. |
+| F3-WA-07 | Bandeja `/admin/conversaciones`. | El asesor ve historial, estado, pedidos y puede responder. |
+| F3-WA-08 | Handoff con resumen y pausa del bot. | El bot deja de responder y el asesor ve el resumen. |
+| F3-WA-09 | Medir calidad, límites y costo por mensaje. | El panel muestra calidad, límite y costo estimado. |
+
+### 4.2 Copiloto IA (3B)
+
+| ID | Requisito | Criterio de aceptación |
+|---|---|---|
+| F3-WA-10 | MCP de solo lectura para catálogo, stock y envío. | El copiloto no puede crear pedidos ni enviar mensajes. |
+| F3-WA-11 | Sugerir respuesta, producto y cotización. | El humano aprueba, edita o descarta antes de enviar. |
+| F3-WA-12 | Citar la fuente de precio y stock. | La sugerencia incluye la variante y la cotización calculada. |
+| F3-WA-13 | Medir aprobación y errores del copiloto. | Se registran sugerencias aprobadas, editadas y descartadas. |
+
+### 4.3 Agente autónomo (3C)
+
+| ID | Requisito | Criterio de aceptación |
+|---|---|---|
+| F3-WA-14 | Responder y cotizar automáticamente dentro de la ventana de 24 h. | Usa tools; no inventa precios ni stock. |
+| F3-WA-15 | Crear pedido pendiente con idempotencia. | Un reintento no duplica el pedido. |
+| F3-WA-16 | Escalar a humano por reglas definidas. | Garantía, descuento, queja, fuera de cobertura o baja confianza generan handoff. |
+| F3-WA-17 | No confirmar pagos, stock ni precios. | El agente no tiene tools para esas acciones. |
+| F3-WA-18 | Limitar mensajes, tokens y costo por conversación. | Al exceder el límite, se hace handoff. |
+
+### 4.4 Cierre con Wompi (3D)
+
+| ID | Requisito | Criterio de aceptación |
+|---|---|---|
+| F3-WA-19 | Crear link de pago Wompi para pedido pendiente. | El link se genera solo para un pedido válido. |
+| F3-WA-20 | Procesar webhook de pago con idempotencia. | Un webhook repetido no confirma dos veces. |
+| F3-WA-21 | Confirmar pedido y descontar stock al aprobar pago. | La transacción es atómica y no deja stock negativo. |
+| F3-WA-22 | Probar concurrencia, pago duplicado, pago tardío y reembolso. | Todas las pruebas pasan antes de producción. |
+| F3-WA-23 | No integrar Wompi sin empresa registrada. | La activación requiere RUT, cuenta bancaria y vinculación aprobada. |
+
+### 4.5 Reglas de Fase 3
+
+- La Fase 3A puede iniciar con portafolio no verificado y límite de 250 destinatarios/24 h, pero no se escala desde ahí.
+- La verificación de empresa es requisito para escalar y para operar con holgura.
+- El MCP y el agente solo se implementan después de 3A.
+- Wompi solo se implementa después de empresa registrada y pruebas de concurrencia.
+- Las tarifas de Meta se consultan con fecha y fuente; no se hardcodean.
+
+Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+---
+
+## 5. Fuera del MVP
 
 No se implementará sin una decisión explícita y un documento de alcance:
 
 - Pasarela de pagos online (Wompi, PSE, Nequi, tarjetas, Addi).
+- WhatsApp Cloud API oficial, bandeja de conversaciones, copiloto, agente de IA o MCP.
 - Webhooks de pago.
 - Cuentas de cliente, login, recuperación de contraseña, perfil.
 - Fidelización, puntos, gramos, referidos, juegos, cupones.
@@ -274,7 +334,7 @@ No se implementará sin una decisión explícita y un documento de alcance:
 
 ---
 
-## 5. Trazabilidad con los nodos de entrega
+## 6. Trazabilidad con los nodos de entrega
 
 | Módulo | Nodo principal |
 |---|---|
@@ -283,6 +343,7 @@ No se implementará sin una decisión explícita y un documento de alcance:
 | `ENV`, `CAR`, `CHK` | N4 Logística y checkout |
 | `PED`, `ADM` | N5 Pedidos y confirmación |
 | `LEG`, `MKT` | N6 Marketing y lanzamiento |
+| `F3-WA-*` | Fase 3A–3D (post-MVP, no comprometida) |
 | `RNF` | Transversal a todos los nodos |
 
 La definición de cada nodo está en `docs/09-plan-de-entrega.md`.

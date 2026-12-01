@@ -1,7 +1,7 @@
 # 08 — Operación y logística
 
-**Proyecto:** Nube Quindío  
-**Documento:** operación del negocio, pedidos, entregas, WhatsApp, imágenes y respaldos  
+**Proyecto:** Nube Quindío
+**Documento:** operación del negocio, pedidos, entregas, WhatsApp, imágenes y respaldos
 **Versión:** 1.0
 
 ---
@@ -118,15 +118,17 @@ No se edita `stock_quantity` directamente. El admin usa “Ajustar inventario”
 - El admin marca `paid` al entregar y recibir el dinero.
 - Si el cliente no recibe, se reprograma o se cancela.
 
-### 3.4 Fase 2: pasarela
+### 3.4 Fase 3D: pasarela
 
 Wompi (PSE, Nequi, tarjetas) se integra después de validar el MVP. Requiere:
 
-- cuenta de comercio,
+- empresa/RUT y cuenta bancaria,
+- vinculación de comercio aprobada,
 - webhook idempotente,
 - tabla `payment_events`,
 - conciliación,
-- manejo de reembolsos.
+- manejo de reembolsos,
+- pruebas de pago duplicado, pago tardío y última unidad.
 
 No se implementa ahora.
 
@@ -469,3 +471,104 @@ Hola {nombre}, esperamos que disfrutes tu compra. Si todo está bien, nos ayudar
 - Pedidos por canal/UTM.
 - Ticket promedio.
 - Porcentaje de combos vs. productos sueltos.
+
+---
+
+## 13. Fase 3 — WhatsApp oficial y agente (no MVP)
+
+> **Fase 3 — diseño futuro. No implementar en el MVP.**
+> Detalle: `docs/11-whatsapp-oficial-y-agente.md` y `docs/12-mcp-whatsapp.md`.
+
+### 13.1 Cuándo activar
+
+- 20–30 conversaciones/día o pérdida de mensajes.
+- Más de una persona atendiendo.
+- Necesidad de plantillas, historial, métricas o handoff.
+- Ideal: empresa/RUT en trámite; mínimo: portafolio no verificado con 250 destinatarios/24 h.
+- Para Wompi: empresa registrada, cuenta bancaria y vinculación aprobada.
+
+Si no se cumple, seguir con WhatsApp manual.
+
+### 13.2 Operación 3A: bandeja humana
+
+- Revisar conversaciones sin asignar.
+- Tomar la conversación.
+- Responder dentro de la ventana de 24 h.
+- Usar plantillas fuera de la ventana.
+- Registrar pedido y notas internas.
+- Hacer handoff si el caso es complejo.
+- Cerrar la conversación cuando termine.
+
+**Rutina:**
+
+- Mañana: revisar conversaciones nuevas y pedidos pendientes.
+- Tarde: responder, confirmar pagos y coordinar entregas.
+- Cierre: dejar conversaciones sin pendientes o asignadas.
+
+### 13.3 Opt-in y opt-out
+
+- Registrar fuente y fecha.
+- No enviar marketing sin opt-in.
+- Respetar “BAJA”, “STOP” o solicitud explícita.
+- No volver a escribir después de una baja.
+- Revisar preferencias por categoría.
+
+### 13.4 Plantillas
+
+- Utilidad: pedido confirmado, pago recibido, en camino, entregado.
+- Marketing: promociones, recuperación de carrito, recompra.
+- No usar marketing para asuntos transaccionales.
+- Revisar estado y calidad antes de enviar.
+- Si una plantilla es rechazada, corregir y volver a enviar.
+
+### 13.5 Ventana de 24 horas
+
+- Abierta cuando el cliente escribe.
+- Se reinicia con cada mensaje.
+- Dentro: texto libre.
+- Fuera: solo plantilla aprobada.
+- Si no hay plantilla adecuada: handoff o esperar al cliente.
+
+### 13.6 Handoff
+
+- Pasar a humano con resumen.
+- Pausar el bot.
+- Asignar asesor.
+- No perder el historial.
+- Devolver al bot solo cuando el caso esté resuelto.
+
+### 13.7 Calidad
+
+- Medir bloqueos, reportes y bajas.
+- No enviar demasiados mensajes.
+- Personalizar.
+- No hacer spam.
+- Pausar marketing si baja la calidad.
+- Revisar límites de Meta.
+
+### 13.8 Costos
+
+- Revisar consumo por categoría.
+- Comparar marketing vs. servicio.
+- Medir tokens del LLM por conversación.
+- Definir tope diario y mensual.
+- Usar anuncios click-to-WhatsApp para aprovechar el FEP.
+
+### 13.9 Wompi (3D)
+
+- No integrar hasta tener empresa/RUT.
+- Probar pago aprobado, duplicado, tardío y reembolso.
+- Probar última unidad y concurrencia.
+- Conciliar pagos con pedidos.
+- No marcar pagado sin webhook o confirmación humana.
+
+### 13.10 Criterios de activación
+
+| Fase | Señal |
+|---|---|
+| 3A | 20–30 conversaciones/día; WhatsApp manual pierde mensajes. |
+| 3B | 3A estable; 50+ conversaciones/semana; preguntas repetitivas. |
+| 3C | 3B con >80% de aprobación; <1% de alucinaciones; handoff probado. |
+| 3D | Empresa registrada; Wompi aprobado; concurrencia probada. |
+
+**Si no se cumple la señal, no se activa.**
