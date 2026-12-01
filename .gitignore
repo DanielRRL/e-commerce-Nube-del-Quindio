@@ -1,0 +1,36 @@
+# Entorno
+.env
+.env.*
+!.env.example
+!.env.railway.example
+
+# Backend
+backend/nq-api
+backend/adminpass
+backend/media/
+backend/coverage.out
+backend/*.test
+backend/tmp/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/.turbo/
+frontend/*.tsbuildinfo
+
+# Caché de imágenes (Google Drive se reconstruye)
+media-cache/
+data/media-cache/
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+logs/
