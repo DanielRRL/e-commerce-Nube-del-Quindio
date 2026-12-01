@@ -12,12 +12,14 @@ import (
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/admin"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/catalog"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/config"
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/orders"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/platform"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/settings"
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/shipping"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
 )
 
-const version = "0.1.0-b3"
+const version = "0.1.0-b4"
 
 func main() {
 	if err := run(); err != nil {
@@ -60,6 +62,13 @@ func run() error {
 	settingsService := settings.NewService(pool)
 	settings.NewHandler(settingsService).RegisterPublic(mux)
 
+	shippingService := shipping.NewService(pool)
+	shippingHandler := shipping.NewHandler(shippingService)
+	shippingHandler.RegisterPublic(mux)
+
+	ordersService := orders.NewService(pool, shippingService, settingsService)
+	orders.NewHandler(ordersService).Register(mux)
+
 	adminService := admin.NewService(pool, cfg.SessionTTL, cfg.BcryptCost)
 	adminHandler := admin.NewHandler(adminService, cfg.CookieSecure, cfg.SessionTTL, cfg.TrustProxy)
 	adminHandler.RegisterPublic(mux)
@@ -68,6 +77,7 @@ func run() error {
 	adminHandler.RegisterProtected(adminMux)
 	catalog.NewAdminHandler(catalog.NewAdminService(pool, mediaService)).Register(adminMux)
 	settings.NewHandler(settingsService).RegisterAdmin(adminMux)
+	shippingHandler.RegisterAdmin(adminMux)
 	mux.Handle("/api/v1/admin/", admin.RequireAuth(adminService)(admin.CheckOrigin(cfg.AppURL)(adminMux)))
 
 	mux.HandleFunc("/", platform.NotFoundHandler())
