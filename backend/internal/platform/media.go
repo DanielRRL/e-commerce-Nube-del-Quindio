@@ -118,6 +118,36 @@ func MediaHandler(service *MediaService, logger *slog.Logger) http.HandlerFunc {
 	}
 }
 
+// ValidateDriveURL normalizes the URL, fetches it and caches a 1600px copy.
+func (s *MediaService) ValidateDriveURL(ctx context.Context, raw string) (string, string, string, error) {
+	fileID, err := NormalizeDriveURL(raw)
+	if err != nil {
+		return "", "", "", err
+	}
+	_, contentType, err := s.ensureCached(ctx, fileID, 1600)
+	if err != nil {
+		return "", "", "", err
+	}
+	return fileID, "/media/drive/" + fileID + "?w=600", contentType, nil
+}
+
+// RefreshDrive removes all cached widths for a file.
+func (s *MediaService) RefreshDrive(fileID string) error {
+	if !driveFileIDPattern.MatchString(fileID) {
+		return errors.New("invalid Google Drive file id")
+	}
+	dir := filepath.Join(s.cacheDir, "drive")
+	for _, width := range []int{600, 1200, 1600, 2000} {
+		for _, ext := range []string{".jpg", ".png", ".webp", ".gif"} {
+			path := filepath.Join(dir, fmt.Sprintf("%s-%d%s", fileID, width, ext))
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("remove media cache file: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
 func (s *MediaService) ensureCached(ctx context.Context, fileID string, width int) (string, string, error) {
 	dir := filepath.Join(s.cacheDir, "drive")
 	if err := os.MkdirAll(dir, 0o755); err != nil {

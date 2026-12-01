@@ -162,7 +162,7 @@ func (p *Postgres) GetProduct(ctx context.Context, slug string) (Product, error)
 		SELECT p.id, p.category_id, p.name, p.slug,
 		       COALESCE(p.short_description, ''), COALESCE(p.description, ''),
 		       COALESCE(p.brand, ''), p.firmness, COALESCE(p.core_type, ''),
-		       p.tags, p.specs, p.is_bundle, p.featured,
+		       p.tags, p.specs, p.is_bundle, p.status, p.featured,
 		       COALESCE(p.meta_title, ''), COALESCE(p.meta_description, ''),
 		       c.name, c.slug
 		FROM products p
@@ -172,7 +172,7 @@ func (p *Postgres) GetProduct(ctx context.Context, slug string) (Product, error)
 		&product.ID, &product.CategoryID, &product.Name, &product.Slug,
 		&product.ShortDescription, &product.Description, &product.Brand,
 		&product.Firmness, &product.CoreType, &tags, &specs, &product.IsBundle,
-		&product.Featured, &product.MetaTitle, &product.MetaDescription,
+		&product.Status, &product.Featured, &product.MetaTitle, &product.MetaDescription,
 		&categoryName, &categorySlug,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -391,6 +391,7 @@ func (p *Postgres) loadVariants(ctx context.Context, productIDs []string) (map[s
 		if err := json.Unmarshal(specs, &variant.Specs); err != nil {
 			return nil, fmt.Errorf("decode variant specs: %w", err)
 		}
+		variant.Active = true
 		result[variant.ProductID] = append(result[variant.ProductID], variant)
 	}
 	if err := rows.Err(); err != nil {
@@ -524,6 +525,9 @@ func applyAvailability(product *Product, components []BundleComponent) {
 	var maxSavings *int64
 	for i := range product.Variants {
 		variant := &product.Variants[i]
+		if !variant.Active {
+			continue
+		}
 		if product.IsBundle {
 			variant.Available, variant.AvailabilityLabel, variant.SavingsCOP = bundleVariantAvailability(*variant, componentsByBundle[variant.ID])
 		} else {
