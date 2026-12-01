@@ -1,0 +1,71 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/config"
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/platform"
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
+)
+
+const version = "0.1.0-b0"
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "fatal:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+
+	logger := newLogger(cfg)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := platform.Migrate(ctx, cfg.DatabaseURL, migrations.FS); err != nil {
+		return err
+	}
+
+	pool, err := platform.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/health", platform.HealthHandler(func(ctx context.Context) error {
+		return platform.Ping(ctx, pool)
+	}, version))
+	mux.HandleFunc("/", platform.NotFoundHandler())
+
+	handler := platform.Chain(
+		mux,
+		platform.RequestIDMiddleware,
+		platform.RecoverMiddleware(logger),
+		platform.AccessLogMiddleware(logger),
+		platform.SecurityHeadersMiddleware,
+		platform.BodyLimitMiddleware(cfg.MaxBodyBytes),
+	)
+
+	logger.Info("starting api", "environment", cfg.Environment, "addr", cfg.HTTPAddr)
+	return platform.Serve(ctx, platform.NewServer(cfg.HTTPAddr, handler), logger)
+}
+
+func newLogger(cfg *config.Config) *slog.Logger {
+	options := &slog.HandlerOptions{Level: slog.LevelInfo}
+	if cfg.IsProduction() {
+		return slog.New(slog.NewJSONHandler(os.Stdout, options))
+	}
+	return slog.New(slog.NewTextHandler(os.Stdout, options))
+}
