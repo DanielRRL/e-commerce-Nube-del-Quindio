@@ -124,6 +124,28 @@ func TestAdminHandlerEndpoints(t *testing.T) {
 		t.Fatalf("update variant status = %d: %s", variantUpdateRecorder.Code, variantUpdateRecorder.Body.String())
 	}
 
+	stockRecorder := performAdmin(t, handler.AdjustStock, http.MethodPost, "/api/v1/admin/variants/"+variant.ID+"/stock",
+		map[string]any{"mode": "delta", "quantity": 1, "reason": "purchase", "note": "Compra"},
+		map[string]string{"id": variant.ID})
+	if stockRecorder.Code != http.StatusOK {
+		t.Fatalf("adjust stock status = %d: %s", stockRecorder.Code, stockRecorder.Body.String())
+	}
+	movementsRecorder := performAdmin(t, handler.ListMovements, http.MethodGet, "/api/v1/admin/variants/"+variant.ID+"/movements",
+		nil, map[string]string{"id": variant.ID})
+	if movementsRecorder.Code != http.StatusOK {
+		t.Fatalf("list movements status = %d: %s", movementsRecorder.Code, movementsRecorder.Body.String())
+	}
+
+	componentsRecorder := performAdmin(t, handler.SetBundleComponents, http.MethodPut, "/api/v1/admin/variants/"+fixture.VariantCombo140+"/components",
+		map[string]any{"components": []map[string]any{
+			{"component_variant_id": fixture.VariantMattress140, "quantity": 1},
+			{"component_variant_id": fixture.VariantBase140, "quantity": 1},
+			{"component_variant_id": fixture.VariantPillow, "quantity": 2},
+		}}, map[string]string{"id": fixture.VariantCombo140})
+	if componentsRecorder.Code != http.StatusNoContent {
+		t.Fatalf("set components status = %d: %s", componentsRecorder.Code, componentsRecorder.Body.String())
+	}
+
 	imageRecorder := performAdmin(t, handler.CreateImage, http.MethodPost, "/api/v1/admin/products/"+product.ID+"/images",
 		map[string]any{
 			"source_url": "https://drive.google.com/file/d/abc123/view",
@@ -179,5 +201,4 @@ func TestAdminHandlerEndpoints(t *testing.T) {
 	if archiveCategoryRecorder.Code != http.StatusNoContent {
 		t.Fatalf("archive category status = %d: %s", archiveCategoryRecorder.Code, archiveCategoryRecorder.Body.String())
 	}
-	_ = fixture
 }
