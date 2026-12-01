@@ -19,7 +19,7 @@ import (
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
 )
 
-const version = "0.1.0-b4"
+const version = "0.1.0-b5"
 
 func main() {
 	if err := run(); err != nil {
@@ -78,6 +78,7 @@ func run() error {
 	catalog.NewAdminHandler(catalog.NewAdminService(pool, mediaService)).Register(adminMux)
 	settings.NewHandler(settingsService).RegisterAdmin(adminMux)
 	shippingHandler.RegisterAdmin(adminMux)
+	orders.NewAdminHandler(ordersService).Register(adminMux)
 	mux.Handle("/api/v1/admin/", admin.RequireAuth(adminService)(admin.CheckOrigin(cfg.AppURL)(adminMux)))
 
 	mux.HandleFunc("/", platform.NotFoundHandler())
