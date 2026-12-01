@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación del MVP y **backend B0 + B1 + B2 implementado** (fundación, migraciones, catálogo público, imágenes Drive, auth admin, CRUD de catálogo, settings, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
+> **Estado:** documentación del MVP y **backend B0 + B1 + B2 + B3 implementado** (fundación, migraciones, catálogo público, imágenes Drive, auth admin, CRUD de catálogo, settings, inventario y combos, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -199,12 +199,15 @@ POST /api/v1/admin/auth/change-password
 GET/POST/PUT/DELETE /api/v1/admin/categories
 GET/POST/PUT/DELETE /api/v1/admin/products
 POST/PUT/DELETE /api/v1/admin/variants
+POST /api/v1/admin/variants/{id}/stock
+GET /api/v1/admin/variants/{id}/movements
+PUT /api/v1/admin/variants/{id}/components
 POST/PUT/DELETE /api/v1/admin/products/{id}/images
 POST /api/v1/admin/media/drive/validate
 GET/PUT /api/v1/admin/settings
 ```
 
-El catálogo público ya soporta filtros por categoría, texto, etiqueta, medida, firmeza, precio, destacados y combos. Las imágenes de Google Drive se sirven con caché local. El panel admin ya tiene autenticación con cookie, CRUD de catálogo, imágenes por enlace de Drive y configuración de tienda.
+El catálogo público ya soporta filtros por categoría, texto, etiqueta, medida, firmeza, precio, destacados y combos. Las imágenes de Google Drive se sirven con caché local. El panel admin ya tiene autenticación con cookie, CRUD de catálogo, imágenes por enlace de Drive, configuración de tienda, movimientos de inventario y componentes de combos.
 
 ---
 
