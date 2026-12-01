@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación del MVP y **backend B0 implementado** (fundación, migraciones, health check, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
+> **Estado:** documentación del MVP y **backend B0 + B1 implementado** (fundación, migraciones, catálogo público, imágenes Drive, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -175,6 +175,18 @@ make test-integration
 ```
 
 El API aplica migraciones al arrancar. `make test-integration` crea `nube_test` y ejecuta los tests contra PostgreSQL real.
+
+### Endpoints disponibles
+
+```text
+GET /api/v1/health
+GET /api/v1/categories
+GET /api/v1/products
+GET /api/v1/products/{slug}
+GET /media/drive/{file_id}?w=1600
+```
+
+El catálogo público ya soporta filtros por categoría, texto, etiqueta, medida, firmeza, precio, destacados y combos. Las imágenes de Google Drive se sirven con caché local.
 
 ---
 
