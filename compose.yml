@@ -4,9 +4,9 @@ services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: nube_quindio
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-nube_quindio}
     ports:
       - "5434:5432"
     volumes:
@@ -24,11 +24,11 @@ services:
     environment:
       APP_ENV: development
       HTTP_ADDR: :8080
-      DATABASE_URL: postgres://postgres:postgres@db:5432/nube_quindio?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-nube_quindio}?sslmode=disable
       APP_URL: http://localhost:3000
       MEDIA_CACHE_DIR: /data/media-cache
-      ADMIN_EMAIL: admin@nubequindio.com
-      ADMIN_PASSWORD: change-me-now
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nubequindio.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       ADMIN_NAME: Administrador
       BCRYPT_COST: "12"
       SESSION_TTL_HOURS: "168"
