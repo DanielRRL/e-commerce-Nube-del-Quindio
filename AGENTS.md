@@ -233,3 +233,4 @@ Una tarea está terminada cuando:
 - No crear interfaces por entidad, ORM, framework de mocks, Redis, testcontainers ni dependencias sin uso.
 - No implementar WhatsApp oficial, MCP, agente ni Wompi en el MVP.
 - Trabajar en una rama por bloque, commit por cambio lógico, push y merge solo con tests verdes.
+- El flujo por bloque ya está aprobado: rama, commits, push, tests y merge a `main`. No pedir confirmación para avanzar al siguiente bloque, salvo que falle un test o haya una decisión de negocio.

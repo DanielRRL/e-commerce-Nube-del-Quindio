@@ -9,12 +9,13 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/catalog"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/config"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/platform"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/migrations"
 )
 
-const version = "0.1.0-b0"
+const version = "0.1.0-b1"
 
 func main() {
 	if err := run(); err != nil {
@@ -47,6 +48,13 @@ func run() error {
 	mux.HandleFunc("GET /api/v1/health", platform.HealthHandler(func(ctx context.Context) error {
 		return platform.Ping(ctx, pool)
 	}, version))
+
+	catalogService := catalog.NewService(pool)
+	catalog.NewHandler(catalogService).Register(mux)
+
+	mediaService := platform.NewMediaService(cfg.MediaCacheDir)
+	mux.HandleFunc("GET /media/drive/{file_id}", platform.MediaHandler(mediaService, logger))
+
 	mux.HandleFunc("/", platform.NotFoundHandler())
 
 	handler := platform.Chain(
