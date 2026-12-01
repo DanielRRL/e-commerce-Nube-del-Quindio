@@ -127,29 +127,20 @@ nube-quindio/
 ├── backend/
 │   ├── cmd/
 │   │   ├── api/main.go
+│   │   ├── migrate/main.go
 │   │   └── adminpass/main.go
 │   ├── internal/
 │   │   ├── config/
-│   │   ├── catalog/
-│   │   ├── orders/
-│   │   ├── shipping/
-│   │   ├── settings/
-│   │   ├── admin/
-│   │   └── platform/
+│   │   ├── platform/
+│   │   └── testutil/
 │   ├── migrations/
+│   ├── .env.example
 │   ├── go.mod
+│   ├── go.sum
 │   └── Dockerfile
-├── frontend/
-│   ├── src/app/
-│   ├── src/components/
-│   ├── src/lib/
-│   ├── src/stores/
-│   ├── src/types/
-│   ├── next.config.ts
-│   └── Dockerfile
+├── frontend/            # pendiente
 ├── docs/
-├── backend/
-│   └── .env.example
+├── .github/workflows/backend.yml
 ├── compose.yml
 ├── go.work
 ├── Makefile
