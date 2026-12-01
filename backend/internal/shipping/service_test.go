@@ -3,9 +3,11 @@ package shipping
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/testutil"
+	"github.com/google/uuid"
 )
 
 func TestZoneCRUD(t *testing.T) {
@@ -21,19 +23,20 @@ func TestZoneCRUD(t *testing.T) {
 		t.Fatal("expected seeded delivery zones")
 	}
 
+	city := fmt.Sprintf("Test-%s", uuid.NewString()[:8])
 	zone, err := service.Create(ctx, ZoneInput{
-		Department: "Quindío", City: "Salento", BaseFeeCOP: 40000,
+		Department: "Quindío", City: city, BaseFeeCOP: 40000,
 		OversizeFeeCOP: 30000, Active: true, SortOrder: 99,
 	})
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	if zone.City != "Salento" {
+	if zone.City != city {
 		t.Fatalf("city = %q", zone.City)
 	}
 
 	zone, err = service.Update(ctx, zone.ID, ZoneInput{
-		Department: "Quindío", City: "Salento", BaseFeeCOP: 45000,
+		Department: "Quindío", City: city, BaseFeeCOP: 45000,
 		OversizeFeeCOP: 35000, Active: true, SortOrder: 100,
 	})
 	if err != nil {

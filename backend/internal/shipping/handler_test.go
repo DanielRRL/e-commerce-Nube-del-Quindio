@@ -3,11 +3,13 @@ package shipping
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/testutil"
+	"github.com/google/uuid"
 )
 
 func TestHandlerZoneEndpoints(t *testing.T) {
@@ -30,8 +32,9 @@ func TestHandlerZoneEndpoints(t *testing.T) {
 		t.Fatal("expected zones")
 	}
 
+	city := fmt.Sprintf("Test-%s", uuid.NewString()[:8])
 	body, _ := json.Marshal(ZoneInput{
-		Department: "Quindío", City: "Génova", BaseFeeCOP: 50000,
+		Department: "Quindío", City: city, BaseFeeCOP: 50000,
 		OversizeFeeCOP: 30000, Active: true, SortOrder: 200,
 	})
 	recorder = httptest.NewRecorder()
@@ -45,7 +48,7 @@ func TestHandlerZoneEndpoints(t *testing.T) {
 	}
 
 	body, _ = json.Marshal(ZoneInput{
-		Department: "Quindío", City: "Génova", BaseFeeCOP: 55000,
+		Department: "Quindío", City: city, BaseFeeCOP: 55000,
 		OversizeFeeCOP: 30000, Active: true, SortOrder: 201,
 	})
 	recorder = httptest.NewRecorder()
