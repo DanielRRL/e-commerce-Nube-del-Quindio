@@ -216,3 +216,20 @@ Una tarea está terminada cuando:
 - Pasa `go test ./...`, `go vet ./...`, `npm run lint` y `npm run build`.
 - Actualiza la documentación si cambió un contrato, tabla o flujo.
 - No agrega infraestructura o dependencias innecesarias.
+
+---
+
+## 14. Protocolo de implementación del backend
+
+- Antes de codificar: leer `docs/03-arquitectura.md` y `docs/04-modelo-de-datos.md`.
+- Usar `codebase-memory-mcp` para buscar símbolos y trazas; no empezar con grep.
+- Usar `context7` para documentación de pgx, goose y librerías.
+- Usar `gopls` para workspace, diagnósticos, referencias y renombrados.
+- Usar `sequential-thinking` para planear bloques no triviales.
+- `next-devtools` y `playwright` solo cuando exista frontend.
+- Cada endpoint debe tener test de handler (éxito + error principal) y test de servicio/DB.
+- Antes de cerrar: `gofmt`, `go vet ./...`, `go test ./...` y `gopls go_diagnostics`.
+- Los tests de integración usan `TEST_DATABASE_URL`; si no existe, se saltan.
+- No crear interfaces por entidad, ORM, framework de mocks, Redis, testcontainers ni dependencias sin uso.
+- No implementar WhatsApp oficial, MCP, agente ni Wompi en el MVP.
+- Trabajar en una rama por bloque, commit por cambio lógico, push y merge solo con tests verdes.
