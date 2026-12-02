@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  --color-cafe: #2a2118;
+  --color-bosque: #24452d;
+  --color-salvia: #567444;
+  --color-ladrillo: #8e3b2f;
+  --color-terracota: #b65c45;
+  --color-mostaza: #c58b43;
+  --color-arena: #e9d5b2;
+  --color-crema: #fff8ec;
+  --color-papel: #fffdf8;
+  --color-tinta-suave: #6b5b4d;
+  --color-borde: #d9c7a8;
+  --color-exito: #2f6b4f;
+  --color-alerta: #8a5a1f;
+  --color-error: #9b2c2c;
+
+  --radius-card: 1rem;
+  --shadow-warm: 0 18px 40px rgba(42, 33, 24, 0.09);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-borde);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-crema);
+    color: var(--color-cafe);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-bosque);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  ::selection {
+    background: var(--color-mostaza);
+    color: var(--color-cafe);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ladrillo);
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .price-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .texture-paper {
+    background-image: radial-gradient(
+      rgba(42, 33, 24, 0.045) 0.7px,
+      transparent 0.7px
+    );
+    background-size: 9px 9px;
+  }
+
+  .prose-warm {
+    color: var(--color-tinta-suave);
+    line-height: 1.75;
+  }
+
+  .prose-warm h2,
+  .prose-warm h3 {
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .prose-warm p,
+  .prose-warm ul,
+  .prose-warm ol {
+    margin-bottom: 1rem;
+  }
+
+  .prose-warm ul,
+  .prose-warm ol {
+    padding-left: 1.25rem;
+  }
+
+  .prose-warm li {
+    margin-bottom: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
