@@ -10,7 +10,7 @@ import type {
   StoreSettings,
 } from "@/types/api";
 
-const API_INTERNAL_URL =
+export const API_INTERNAL_URL =
   process.env.API_INTERNAL_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
@@ -32,7 +32,7 @@ type RequestOptions = Omit<RequestInit, "body"> & {
   next?: { revalidate?: number; tags?: string[] };
 };
 
-async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const base = typeof window === "undefined" ? API_INTERNAL_URL : "";
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");

@@ -1,3 +1,8 @@
+export type Spec = {
+  label: string;
+  value: string;
+};
+
 export type Category = {
   id: string;
   parent_id?: string;
@@ -38,7 +43,7 @@ export type Variant = {
   shipping_class: "boxed" | "standard" | "oversized" | "split";
   requires_assembly: boolean;
   package_count: number;
-  specs: { label: string; value: string }[];
+  specs: Spec[];
   sort_order: number;
   active: boolean;
   available: boolean;
@@ -85,7 +90,7 @@ export type Product = {
   firmness?: number;
   core_type?: string;
   tags: string[];
-  specs: { label: string; value: string }[];
+  specs: Spec[];
   is_bundle: boolean;
   status: string;
   featured: boolean;

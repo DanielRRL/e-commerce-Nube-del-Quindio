@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación del MVP, **backend B0–B5 implementado** y **frontend F0 + F1 + F2 implementado** (sistema visual, home, catálogo, producto, combos, carrito, checkout, cotización de envío, creación y confirmación de pedidos, WhatsApp manual, SEO y Docker). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
+> **Estado:** documentación del MVP, **backend B0–B5 implementado** y **frontend F0 + F1 + F2 + F3 implementado** (tienda, carrito, checkout, pedidos, WhatsApp manual y panel administrativo con login, dashboard, pedidos, productos, categorías, inventario, entregas y configuración). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -195,7 +195,7 @@ npm install
 npm run dev
 ```
 
-El frontend de desarrollo corre en `http://localhost:3000` por defecto. Si el puerto está ocupado, usa `npm run dev -- -p 3001`.
+El frontend de desarrollo corre en `http://localhost:3000` por defecto. Para probar las acciones administrativas, el origen del navegador debe coincidir con `APP_URL` del backend. En Docker Compose el valor por defecto es `http://localhost:3001`; si usas otro puerto, ajusta `APP_URL` en `.env` y reinicia la API.
 
 Con Docker Compose:
 
