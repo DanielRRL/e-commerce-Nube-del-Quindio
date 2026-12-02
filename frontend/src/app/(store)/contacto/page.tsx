@@ -3,9 +3,12 @@ import { PageHeader } from "@/components/store/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SITE } from "@/lib/site";
+import { loadStoreSettings } from "@/lib/store-settings";
 import { whatsappLink } from "@/lib/whatsapp";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const store = await loadStoreSettings();
+
   return (
     <>
       <PageHeader
@@ -16,7 +19,10 @@ export default function ContactPage() {
       <Container className="grid gap-8 py-12 lg:grid-cols-[1fr_0.9fr]">
         <div className="space-y-4">
           <a
-            href={whatsappLink("Hola, quiero asesoría de Nube Quindío.")}
+            href={whatsappLink(
+              "Hola, quiero asesoría de Nube Quindío.",
+              store.whatsapp_number,
+            )}
             target="_blank"
             rel="noreferrer"
             className="block rounded-card border border-borde bg-bosque p-6 text-crema shadow-warm transition-transform hover:-translate-y-0.5"
@@ -26,30 +32,36 @@ export default function ContactPage() {
             <p className="mt-2 text-sm text-crema/75">
               La forma más rápida de resolver una duda.
             </p>
-            <p className="mt-4 text-sm font-bold">{SITE.phone}</p>
+            <p className="mt-4 text-sm font-bold">{store.phone || SITE.phone}</p>
           </a>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-card border border-borde bg-papel p-5">
               <Phone className="size-5 text-ladrillo" />
               <h3 className="mt-3 font-display text-xl text-bosque">Teléfono</h3>
-              <p className="mt-1 text-sm text-tinta-suave">{SITE.phone}</p>
+              <p className="mt-1 text-sm text-tinta-suave">
+                {store.phone || SITE.phone}
+              </p>
             </div>
             <div className="rounded-card border border-borde bg-papel p-5">
               <Mail className="size-5 text-ladrillo" />
               <h3 className="mt-3 font-display text-xl text-bosque">Correo</h3>
-              <p className="mt-1 break-all text-sm text-tinta-suave">{SITE.email}</p>
+              <p className="mt-1 break-all text-sm text-tinta-suave">
+                {store.email || SITE.email}
+              </p>
             </div>
             <div className="rounded-card border border-borde bg-papel p-5">
               <MapPin className="size-5 text-ladrillo" />
               <h3 className="mt-3 font-display text-xl text-bosque">Ubicación</h3>
-              <p className="mt-1 text-sm text-tinta-suave">{SITE.address}</p>
+              <p className="mt-1 text-sm text-tinta-suave">
+                {store.address || SITE.address}
+              </p>
             </div>
             <div className="rounded-card border border-borde bg-papel p-5">
               <Clock className="size-5 text-ladrillo" />
               <h3 className="mt-3 font-display text-xl text-bosque">Horario</h3>
               <p className="mt-1 text-sm text-tinta-suave">
-                Lun–Sáb · 9:00 a.m. – 6:00 p.m.
+                {store.opening_hours || "Lun–Sáb · 9:00 a.m. – 6:00 p.m."}
               </p>
             </div>
           </div>
@@ -66,6 +78,7 @@ export default function ContactPage() {
           <ButtonLink
             href={whatsappLink(
               "Hola, quiero que me contacten. Mi nombre es: ",
+              store.whatsapp_number,
             )}
             target="_blank"
             rel="noreferrer"
