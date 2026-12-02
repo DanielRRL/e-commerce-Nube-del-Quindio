@@ -81,7 +81,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
 export function getStore() {
   return apiFetch<StoreSettings>("/api/v1/store", {
-    next: { revalidate: 300 },
+    next: { revalidate: 60 },
   });
 }
 
