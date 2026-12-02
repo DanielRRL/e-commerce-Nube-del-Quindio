@@ -14,7 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
-import { VariantForm } from "@/components/admin/variant-form";
+import { VariantForm, type ComponentOption } from "@/components/admin/variant-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -48,9 +48,11 @@ type Tab = "general" | "variants" | "images";
 export function ProductEditor({
   initialProduct,
   categories,
+  componentOptions = [],
 }: {
   initialProduct?: Product;
   categories: AdminCategory[];
+  componentOptions?: ComponentOption[];
 }) {
   const router = useRouter();
   const isEdit = Boolean(initialProduct);
@@ -676,6 +678,8 @@ export function ProductEditor({
           {variantEditor === "new" ? (
             <VariantForm
               productId={initialProduct.id}
+              isBundle={initialProduct.is_bundle}
+              componentOptions={componentOptions}
               onClose={() => setVariantEditor(null)}
             />
           ) : null}
@@ -690,6 +694,17 @@ export function ProductEditor({
                   <VariantForm
                     productId={initialProduct.id}
                     variant={variant}
+                    isBundle={initialProduct.is_bundle}
+                    initialComponents={(initialProduct.bundle_components ?? [])
+                      .filter(
+                        (component) =>
+                          component.bundle_variant_id === variant.id,
+                      )
+                      .map((component) => ({
+                        component_variant_id: component.component_variant_id,
+                        quantity: component.quantity,
+                      }))}
+                    componentOptions={componentOptions}
                     onClose={() => setVariantEditor(null)}
                   />
                 );

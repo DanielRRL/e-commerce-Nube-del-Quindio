@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LoaderCircle, Save, Trash2 } from "lucide-react";
+import { LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import {
   adminArchiveVariant,
   adminCreateVariant,
+  adminSetBundleComponents,
   adminUpdateVariant,
 } from "@/lib/admin-api";
 import type { Variant } from "@/types/api";
@@ -23,13 +24,31 @@ function toNumberOrNull(value: string) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+export type ComponentOption = {
+  id: string;
+  label: string;
+  sku: string;
+  stock: number;
+};
+
+type ComponentRow = {
+  component_variant_id: string;
+  quantity: number;
+};
+
 export function VariantForm({
   productId,
   variant,
+  isBundle = false,
+  initialComponents = [],
+  componentOptions = [],
   onClose,
 }: {
   productId: string;
   variant?: Variant;
+  isBundle?: boolean;
+  initialComponents?: ComponentRow[];
+  componentOptions?: ComponentOption[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -52,6 +71,10 @@ export function VariantForm({
     active: variant?.active ?? true,
     sortOrder: variant?.sort_order?.toString() ?? "0",
   });
+  const [components, setComponents] =
+    useState<ComponentRow[]>(initialComponents);
+  const [newComponentId, setNewComponentId] = useState("");
+  const [newComponentQuantity, setNewComponentQuantity] = useState("1");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -63,10 +86,53 @@ export function VariantForm({
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  function addComponent() {
+    if (!newComponentId) return;
+    const quantity = Math.max(1, Number(newComponentQuantity) || 1);
+    setComponents((current) => {
+      const existing = current.find(
+        (item) => item.component_variant_id === newComponentId,
+      );
+      if (existing) {
+        return current.map((item) =>
+          item.component_variant_id === newComponentId
+            ? { ...item, quantity: item.quantity + quantity }
+            : item,
+        );
+      }
+      return [
+        ...current,
+        { component_variant_id: newComponentId, quantity },
+      ];
+    });
+    setNewComponentId("");
+    setNewComponentQuantity("1");
+  }
+
+  function removeComponent(id: string) {
+    setComponents((current) =>
+      current.filter((item) => item.component_variant_id !== id),
+    );
+  }
+
+  function componentLabel(id: string) {
+    const option = componentOptions.find((item) => item.id === id);
+    return option?.label ?? id;
+  }
+
+  function componentSku(id: string) {
+    return componentOptions.find((item) => item.id === id)?.sku ?? "";
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError(null);
+    if (isBundle && components.length === 0) {
+      setError("Agrega al menos una pieza al combo.");
+      setLoading(false);
+      return;
+    }
     try {
       const payload = {
         sku: form.sku.trim(),
@@ -92,10 +158,14 @@ export function VariantForm({
         sort_order: Number(form.sortOrder || 0),
       };
 
+      let saved: Variant;
       if (variant) {
-        await adminUpdateVariant(variant.id, payload);
+        saved = await adminUpdateVariant(variant.id, payload);
       } else {
-        await adminCreateVariant(productId, payload);
+        saved = await adminCreateVariant(productId, payload);
+      }
+      if (isBundle && saved?.id) {
+        await adminSetBundleComponents(saved.id, components);
       }
       router.refresh();
       onClose();
@@ -354,6 +424,91 @@ export function VariantForm({
           />
         </div>
       </div>
+
+      {isBundle ? (
+        <div className="mt-4 rounded-lg border border-mostaza/40 bg-mostaza/10 p-3">
+          <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-cafe">
+            Componentes del combo
+          </h3>
+          <p className="mt-1 text-[11px] text-tinta-suave">
+            El stock del combo se calcula con estas piezas. El precio se define
+            en la variante.
+          </p>
+
+          {components.length === 0 ? (
+            <p className="mt-3 rounded-lg bg-papel p-2.5 text-xs text-tinta-suave">
+              Todavía no hay piezas. Agrega al menos una.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-1.5">
+              {components.map((component) => (
+                <li
+                  key={component.component_variant_id}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-papel px-3 py-2 text-xs"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-bosque">
+                      {component.quantity} × {componentLabel(component.component_variant_id)}
+                    </span>
+                    <span className="block text-[10px] text-tinta-suave">
+                      {componentSku(component.component_variant_id)}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      removeComponent(component.component_variant_id)
+                    }
+                    aria-label="Quitar componente"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-tinta-suave hover:bg-arena hover:text-error"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <select
+              value={newComponentId}
+              onChange={(event) => setNewComponentId(event.target.value)}
+              aria-label="Pieza del combo"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-borde bg-papel px-2.5 text-xs text-bosque focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ladrillo"
+            >
+              <option value="">Elegir pieza…</option>
+              {componentOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label} ({option.stock} en stock)
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              value={newComponentQuantity}
+              onChange={(event) => setNewComponentQuantity(event.target.value)}
+              aria-label="Cantidad del componente"
+              className="h-10 w-20 rounded-lg border border-borde bg-papel px-2.5 text-xs text-cafe focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ladrillo"
+            />
+            <button
+              type="button"
+              onClick={addComponent}
+              disabled={!newComponentId}
+              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-bosque px-3 text-xs font-bold text-crema hover:bg-[#1B3422] disabled:opacity-50"
+            >
+              <Plus className="size-3.5" />
+              Agregar
+            </button>
+          </div>
+          {componentOptions.length === 0 ? (
+            <p className="mt-2 text-[11px] font-semibold text-error">
+              No hay variantes disponibles de otros productos para armar el
+              combo.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-bosque">
         <label className="inline-flex items-center gap-2">
