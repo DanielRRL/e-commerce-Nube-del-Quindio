@@ -14,16 +14,19 @@ import {
   Star,
   Truck,
 } from "lucide-react";
+import { ProductGrid } from "@/components/store/product-grid";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { loadFeaturedProducts } from "@/lib/catalog";
+import { loadStoreSettings } from "@/lib/store-settings";
 import { SITE } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
 
 const categories = [
   {
-    href: "/productos",
+    href: "/categoria/colchones",
     title: "Colchones",
     description: "Resortes, espuma y firmezas para cada cuerpo.",
     icon: BedDouble,
@@ -106,7 +109,14 @@ const faqs = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [featured, store] = await Promise.all([
+    loadFeaturedProducts(4),
+    loadStoreSettings(),
+  ]);
+  const featuredProducts =
+    featured.status === "ok" ? featured.data.data : [];
+
   return (
     <>
       <section className="texture-paper overflow-hidden border-b border-borde/70">
@@ -123,7 +133,7 @@ export default function HomePage() {
               Atención cercana y entrega local en Armenia y municipios cercanos.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/productos" size="lg">
+              <ButtonLink href="/categoria/colchones" size="lg">
                 Ver colchones
                 <ArrowRight className="size-4" />
               </ButtonLink>
@@ -207,6 +217,31 @@ export default function HomePage() {
           </div>
         </Container>
       </section>
+
+      {featuredProducts.length > 0 ? (
+        <section className="border-t border-borde/70 py-16 sm:py-20">
+          <Container>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <SectionHeading
+                eyebrow="De la casa"
+                title="Recomendados para empezar."
+                description="Una selección de productos y combos con disponibilidad real para entrega local."
+              />
+              <ButtonLink href="/productos" variant="outline">
+                Ver todo el catálogo
+                <ArrowRight className="size-4" />
+              </ButtonLink>
+            </div>
+            <div className="mt-8">
+              <ProductGrid
+                products={featuredProducts}
+                columns={4}
+                priorityCount={2}
+              />
+            </div>
+          </Container>
+        </section>
+      ) : null}
 
       <section className="border-y border-borde/70 bg-arena/55 py-16 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
@@ -392,6 +427,7 @@ export default function HomePage() {
               <ButtonLink
                 href={whatsappLink(
                   "Hola, quiero asesoría para elegir mi colchón en Nube Quindío.",
+                  store.whatsapp_number,
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -405,7 +441,7 @@ export default function HomePage() {
               </ButtonLink>
             </div>
             <p className="mt-5 text-xs text-tinta-suave">
-              {SITE.address} · {SITE.phone}
+              {store.address || SITE.address} · {store.phone || SITE.phone}
             </p>
           </div>
         </Container>
