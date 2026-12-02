@@ -2,6 +2,7 @@ import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { PageHeader } from "@/components/store/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { formatPhoneCO } from "@/lib/checkout";
 import { SITE } from "@/lib/site";
 import { loadStoreSettings } from "@/lib/store-settings";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -32,7 +33,7 @@ export default async function ContactPage() {
             <p className="mt-2 text-sm text-crema/75">
               La forma más rápida de resolver una duda.
             </p>
-            <p className="mt-4 text-sm font-bold">{store.phone || SITE.phone}</p>
+            <p className="mt-4 text-sm font-bold">{formatPhoneCO(store.phone || SITE.phone)}</p>
           </a>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -40,7 +41,7 @@ export default async function ContactPage() {
               <Phone className="size-5 text-ladrillo" />
               <h3 className="mt-3 font-display text-xl text-bosque">Teléfono</h3>
               <p className="mt-1 text-sm text-tinta-suave">
-                {store.phone || SITE.phone}
+                {formatPhoneCO(store.phone || SITE.phone)}
               </p>
             </div>
             <div className="rounded-card border border-borde bg-papel p-5">
