@@ -504,7 +504,7 @@ Cada página debe definir:
 
 - **F0:** sistema visual, layout, home, estructura, assets. Completado.
 - **F1:** catálogo, categoría, producto, combos, SEO. Completado.
-- **F2:** carrito, checkout, confirmación, WhatsApp.
+- **F2:** carrito, checkout, confirmación, WhatsApp. Completado.
 - **F3:** admin login, dashboard, catálogo, inventario, pedidos.
 - **F4:** SEO local, analytics, legales, Playwright y pulido.
 
