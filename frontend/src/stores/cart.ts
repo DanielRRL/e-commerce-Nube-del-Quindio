@@ -16,6 +16,8 @@ export type CartItem = {
 
 type CartState = {
   items: CartItem[];
+  isHydrated: boolean;
+  setHydrated: (value: boolean) => void;
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   removeItem: (variantId: string) => void;
@@ -26,6 +28,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      isHydrated: false,
+      setHydrated: (value) => set({ isHydrated: value }),
       addItem: (item, quantity = 1) =>
         set((state) => {
           const existing = state.items.find(
@@ -68,6 +72,7 @@ export const useCartStore = create<CartState>()(
       name: "nube-quindio-cart",
       version: 1,
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ items: state.items }),
       skipHydration: true,
     },
   ),
