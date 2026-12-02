@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación del MVP y **backend B0 + B1 + B2 + B3 + B4 + B5 implementado** (fundación, migraciones, catálogo público, imágenes Drive, auth admin, CRUD de catálogo, settings, inventario, combos, envíos, checkout, pedidos, confirmación de stock, dashboard y CSV, Docker y pruebas). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
+> **Estado:** documentación del MVP, **backend B0–B5 implementado** y **frontend F0 implementado** (Next.js, Tailwind, tipografías, sistema visual, home, estructura de páginas, assets y Docker). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 
@@ -28,8 +28,10 @@ El sistema resuelve cuatro problemas concretos:
 | Backend | Go + `net/http` + `pgx` | Go 1.26 |
 | Base de datos | PostgreSQL | 18 |
 | Frontend | Next.js App Router + React + TypeScript | Next.js 16.4 / React 19.3 |
+| Tipografía | Fraunces + Nunito Sans con `next/font` | Google Fonts self-hosted |
 | Estilos | Tailwind CSS | 4.3 |
 | Estado del carrito | Zustand + `localStorage` | 5.1 |
+| Iconos | `lucide-react` | 1.85 |
 | Migraciones | `goose` con SQL embebido | 3.30 |
 | Imágenes | Google Drive + caché local en Go | Sin S3 ni Cloudinary en el MVP |
 | Despliegue | Railway (recomendado) o VPS con Docker Compose | Un solo dominio |
@@ -138,7 +140,20 @@ nube-quindio/
 │   ├── go.mod
 │   ├── go.sum
 │   └── Dockerfile
-├── frontend/            # pendiente
+├── frontend/
+│   ├── src/app/
+│   ├── src/components/
+│   ├── src/lib/
+│   ├── src/stores/
+│   ├── src/types/
+│   ├── public/images/
+│   ├── next.config.ts
+│   └── Dockerfile
+├── design/
+│   ├── moodboard/
+│   ├── referencias/
+│   ├── mockups/
+│   └── logos/
 ├── docs/
 ├── .github/workflows/backend.yml
 ├── compose.yml
@@ -168,11 +183,29 @@ go run ./cmd/api
 # Health check
 curl http://localhost:8080/api/v1/health
 
-# Pruebas
+# Pruebas backend
 cd ..
 make test
 make test-integration
+
+# Frontend
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
 ```
+
+El frontend de desarrollo corre en `http://localhost:3000` por defecto. Si el puerto está ocupado, usa `npm run dev -- -p 3001`.
+
+Con Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+- Frontend: `http://localhost:3001`
+- API: `http://localhost:8080`
+- PostgreSQL: `localhost:5434`
 
 Para crear o cambiar la contraseña del administrador:
 
