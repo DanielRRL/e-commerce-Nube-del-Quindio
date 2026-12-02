@@ -2,7 +2,7 @@
 
 E-commerce local de colchones, bases cama, combos y mobiliario de descanso para Armenia, Quindío y municipios cercanos.
 
-> **Estado:** documentación del MVP, **backend B0–B5 implementado** y **frontend F0 + F1 + F2 + F3 implementado** (tienda, carrito, checkout, pedidos, WhatsApp manual y panel administrativo con login, dashboard, pedidos, productos, categorías, inventario, entregas y configuración). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
+> **Estado:** documentación del MVP, **backend B0–B5 implementado** y **frontend F0–F4 implementado** (tienda, carrito, checkout, pedidos, WhatsApp manual, panel administrativo, SEO local, UTM y QA). La Fase 3 (WhatsApp oficial, copiloto, agente y Wompi) sigue documentada como futuro.
 >
 > **Objetivo:** vender por WhatsApp y web sin construir una plataforma empresarial innecesaria.
 

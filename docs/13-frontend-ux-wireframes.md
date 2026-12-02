@@ -506,6 +506,6 @@ Cada página debe definir:
 - **F1:** catálogo, categoría, producto, combos, SEO. Completado.
 - **F2:** carrito, checkout, confirmación, WhatsApp. Completado.
 - **F3:** admin login, dashboard, catálogo, inventario, pedidos. Completado.
-- **F4:** SEO local, analytics, legales, Playwright y pulido.
+- **F4:** SEO local, analytics, legales, Playwright y pulido. Completado.
 
 Este documento es la referencia para F1/F2 y para la UI final.
