@@ -223,6 +223,7 @@ export type OrderInput = {
     medium?: string;
     campaign?: string;
   };
+  website?: string;
 };
 
 export type OrderItem = {
