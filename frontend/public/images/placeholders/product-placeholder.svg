@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-labelledby="title">
+  <title id="title">Imagen de producto próximamente</title>
+  <rect width="800" height="1000" fill="#FFF8EC"/>
+  <path d="M0 650c110-120 220-180 330-180 135 0 255 78 470 210v320H0z" fill="#E9D5B2"/>
+  <path d="M0 740c150-110 285-160 405-140 130 21 245 89 395 155v245H0z" fill="#567444"/>
+  <circle cx="620" cy="215" r="78" fill="#C58B43"/>
+  <path d="M250 570c56-74 110-108 166-108 60 0 116 39 166 108-42-20-86-32-166-32s-124 12-166 32z" fill="#24452D"/>
+  <text x="400" y="860" text-anchor="middle" fill="#2A2118" font-family="Georgia, serif" font-size="38">Nube Quindío</text>
+  <text x="400" y="900" text-anchor="middle" fill="#6B5B4D" font-family="Arial, sans-serif" font-size="18">Imagen próximamente</text>
+</svg>

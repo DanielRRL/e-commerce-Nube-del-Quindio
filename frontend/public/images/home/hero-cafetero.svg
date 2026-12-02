@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" role="img" aria-labelledby="title">
+  <title id="title">Paisaje cafetero con montañas y una cama</title>
+  <rect width="800" height="900" fill="#E9D5B2"/>
+  <circle cx="635" cy="150" r="82" fill="#C58B43"/>
+  <path d="M0 515c120-130 225-195 330-195 130 0 250 80 470 220v360H0z" fill="#567444"/>
+  <path d="M0 610c145-120 270-175 390-165 125 11 245 80 410 168v287H0z" fill="#24452D"/>
+  <path d="M0 720c155-95 275-130 400-110 125 21 245 85 400 150v140H0z" fill="#2A2118" opacity=".14"/>
+  <g transform="translate(150 420)">
+    <rect x="0" y="95" width="500" height="145" rx="18" fill="#FFF8EC"/>
+    <rect x="18" y="112" width="464" height="110" rx="12" fill="#FFFDF8"/>
+    <rect x="0" y="235" width="500" height="26" rx="8" fill="#8E3B2F"/>
+    <rect x="34" y="261" width="24" height="70" rx="8" fill="#2A2118"/>
+    <rect x="442" y="261" width="24" height="70" rx="8" fill="#2A2118"/>
+    <path d="M70 0c25-52 75-82 145-82s120 30 145 82c-42-30-88-44-145-44S112-30 70 0z" fill="#FFF8EC"/>
+    <path d="M70 0h290c-30 30-70 45-120 45H190C140 45 100 30 70 0z" fill="#C58B43"/>
+  </g>
+  <g fill="#FFF8EC" opacity=".75">
+    <circle cx="110" cy="160" r="4"/>
+    <circle cx="155" cy="120" r="3"/>
+    <circle cx="205" cy="180" r="3"/>
+    <circle cx="280" cy="125" r="4"/>
+    <circle cx="340" cy="170" r="3"/>
+  </g>
+  <g transform="translate(80 660)">
+    <path d="M0 72c40-55 80-82 120-82s82 27 120 82" fill="#C58B43" opacity=".85"/>
+    <path d="M30 72c25-30 55-46 90-46s65 16 90 46" fill="#FFF8EC" opacity=".45"/>
+  </g>
+  <g transform="translate(610 500)">
+    <path d="M0 0c40 0 70 32 70 72 0 52-34 92-70 92S-70 124-70 72C-70 32-40 0 0 0z" fill="#C58B43"/>
+    <path d="M0 18c-14 16-20 34-20 54s6 38 20 54c14-16 20-34 20-54S14 34 0 18z" fill="#FFF8EC"/>
+  </g>
+</svg>
