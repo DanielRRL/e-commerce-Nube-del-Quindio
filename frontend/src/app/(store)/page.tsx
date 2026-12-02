@@ -127,15 +127,18 @@ export default async function HomePage() {
               Hecho para el Quindío
             </Badge>
             <h1 className="max-w-2xl font-display text-5xl leading-[0.98] tracking-[-0.035em] text-bosque sm:text-6xl lg:text-7xl">
-              Un descanso bien cafetero.
+              {store.hero_title || "Un descanso bien cafetero."}
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-tinta-suave">
-              Colchones, bases cama y combos para dormir rico, como en casa.
-              Atención cercana y entrega local en Armenia y municipios cercanos.
+              {store.hero_subtitle ||
+                "Colchones, bases cama y combos para dormir rico, como en casa. Atención cercana y entrega local en Armenia y municipios cercanos."}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/categoria/colchones" size="lg">
-                Ver colchones
+              <ButtonLink
+                href={store.hero_cta_url || "/categoria/colchones"}
+                size="lg"
+              >
+                {store.hero_cta_label || "Ver colchones"}
                 <ArrowRight className="size-4" />
               </ButtonLink>
               <ButtonLink href="/combos" variant="outline" size="lg">
