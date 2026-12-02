@@ -237,3 +237,13 @@ export function adminArchiveDeliveryZone(id: string) {
     method: "DELETE",
   });
 }
+
+export function adminSetBundleComponents(
+  variantId: string,
+  components: { component_variant_id: string; quantity: number }[],
+) {
+  return apiFetch<void>(`/api/v1/admin/variants/${variantId}/components`, {
+    method: "PUT",
+    body: { components },
+  });
+}

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { ProductEditor } from "@/components/admin/product-editor";
+import type { ComponentOption } from "@/components/admin/variant-form";
 import { ButtonLink } from "@/components/ui/button";
 import { adminServerFetch } from "@/lib/admin-server";
 import { ApiError } from "@/lib/api";
-import type { AdminCategory } from "@/types/admin";
+import type { AdminCategory, AdminProductPage } from "@/types/admin";
 import type { Product } from "@/types/api";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default async function EditProductPage({
   const { id } = await params;
   let product: Product | null = null;
   let categories: AdminCategory[] = [];
+  let componentOptions: ComponentOption[] = [];
   let missing = false;
 
   try {
@@ -34,6 +36,33 @@ export default async function EditProductPage({
   }
 
   if (missing) notFound();
+
+  if (product?.is_bundle) {
+    try {
+      const page = await adminServerFetch<AdminProductPage>(
+        "/api/v1/admin/products?limit=100",
+      );
+      const details = await Promise.all(
+        page.data
+          .filter((item) => item.id !== product?.id)
+          .map((item) =>
+            adminServerFetch<Product>(`/api/v1/admin/products/${item.id}`),
+          ),
+      );
+      componentOptions = details.flatMap((item) =>
+        (item.variants ?? [])
+          .filter((variant) => variant.active)
+          .map((variant) => ({
+            id: variant.id,
+            label: `${item.name} · ${variant.name}`,
+            sku: variant.sku,
+            stock: variant.stock_quantity,
+          })),
+      );
+    } catch {
+      componentOptions = [];
+    }
+  }
 
   if (!product) {
     return (
@@ -54,6 +83,7 @@ export default async function EditProductPage({
       key={product.id}
       initialProduct={product}
       categories={categories}
+      componentOptions={componentOptions}
     />
   );
 }
