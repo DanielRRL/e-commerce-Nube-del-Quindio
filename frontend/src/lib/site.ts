@@ -14,7 +14,7 @@ export const SITE = {
 } as const;
 
 export const STORE_LINKS = [
-  { href: "/productos", label: "Colchones" },
+  { href: "/categoria/colchones", label: "Colchones" },
   { href: "/categoria/bases-cama", label: "Bases cama" },
   { href: "/combos", label: "Combos" },
   { href: "/categoria/almohadas", label: "Almohadas" },

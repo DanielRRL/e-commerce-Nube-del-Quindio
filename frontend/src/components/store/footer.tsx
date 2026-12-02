@@ -4,8 +4,9 @@ import { Camera, MessageCircle } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SITE, STORE_LINKS } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
+import type { StoreSettings } from "@/types/api";
 
-export function Footer() {
+export function Footer({ settings }: { settings: StoreSettings }) {
   return (
     <footer className="mt-20 bg-bosque text-crema">
       <Container className="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -20,7 +21,9 @@ export function Footer() {
               className="size-12 rounded-xl"
             />
             <div>
-              <p className="font-display text-2xl font-bold">Nube Quindío</p>
+              <p className="font-display text-2xl font-bold">
+                {settings.business_name}
+              </p>
               <p className="text-xs uppercase tracking-[0.16em] text-arena/80">
                 Descanso cafetero
               </p>
@@ -32,7 +35,10 @@ export function Footer() {
           </p>
           <div className="mt-6 flex items-center gap-3">
             <Link
-              href={whatsappLink("Hola, quiero información de Nube Quindío.")}
+              href={whatsappLink(
+                "Hola, quiero información de Nube Quindío.",
+                settings.whatsapp_number,
+              )}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-crema/25 px-4 py-2 text-sm font-semibold hover:bg-crema/10"
@@ -41,7 +47,7 @@ export function Footer() {
               WhatsApp
             </Link>
             <Link
-              href={SITE.instagram}
+              href={settings.instagram_url || SITE.instagram}
               target="_blank"
               rel="noreferrer"
               aria-label="Instagram"
@@ -77,9 +83,9 @@ export function Footer() {
             Ayuda
           </p>
           <ul className="mt-4 space-y-2 text-sm text-crema/80">
-            <li>{SITE.address}</li>
-            <li>{SITE.phone}</li>
-            <li>{SITE.email}</li>
+            <li>{settings.address || SITE.address}</li>
+            <li>{settings.phone || SITE.phone}</li>
+            <li>{settings.email || SITE.email}</li>
             <li>
               <Link href="/envios" className="hover:text-crema">
                 Envíos y entregas

@@ -29,6 +29,7 @@ export class ApiError extends Error {
 
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
+  next?: { revalidate?: number; tags?: string[] };
 };
 
 async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -39,12 +40,21 @@ async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${base}${path}`, {
-    ...options,
-    cache: "no-store",
+  const { body, next, cache, ...rest } = options;
+  const fetchOptions: RequestInit & {
+    next?: { revalidate?: number; tags?: string[] };
+  } = {
+    ...rest,
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+  if (next) {
+    fetchOptions.next = next;
+  } else {
+    fetchOptions.cache = cache ?? "no-store";
+  }
+
+  const response = await fetch(`${base}${path}`, fetchOptions);
 
   if (!response.ok) {
     let payload: {
@@ -70,7 +80,9 @@ async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<
 }
 
 export function getStore() {
-  return apiFetch<StoreSettings>("/api/v1/store");
+  return apiFetch<StoreSettings>("/api/v1/store", {
+    next: { revalidate: 300 },
+  });
 }
 
 export function getCategories() {

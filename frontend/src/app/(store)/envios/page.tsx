@@ -2,6 +2,7 @@ import { MapPin, MessageCircle, Truck } from "lucide-react";
 import { PageHeader } from "@/components/store/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { loadStoreSettings } from "@/lib/store-settings";
 import { whatsappLink } from "@/lib/whatsapp";
 
 const coverage = [
@@ -14,7 +15,9 @@ const coverage = [
   "Filandia",
 ];
 
-export default function ShippingPage() {
+export default async function ShippingPage() {
+  const store = await loadStoreSettings();
+
   return (
     <>
       <PageHeader
@@ -62,7 +65,10 @@ export default function ShippingPage() {
             </p>
           </div>
           <ButtonLink
-            href={whatsappLink("Hola, quiero cotizar la entrega en mi municipio.")}
+            href={whatsappLink(
+              "Hola, quiero cotizar la entrega en mi municipio.",
+              store.whatsapp_number,
+            )}
             target="_blank"
             rel="noreferrer"
             className="w-full"

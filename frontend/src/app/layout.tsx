@@ -76,7 +76,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es-CO" className={`${fraunces.variable} ${nunito.variable}`}>
+    <html
+      lang="es-CO"
+      data-scroll-behavior="smooth"
+      className={`${fraunces.variable} ${nunito.variable}`}
+    >
       <body>{children}</body>
     </html>
   );
