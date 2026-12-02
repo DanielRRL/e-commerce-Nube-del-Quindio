@@ -31,6 +31,7 @@ import {
 } from "@/lib/checkout";
 import { cn } from "@/lib/cn";
 import { formatCOP } from "@/lib/money";
+import { readStoredUtm } from "@/lib/utm";
 import { useCartStore } from "@/stores/cart";
 import type {
   CheckoutQuote,
@@ -334,6 +335,12 @@ export function CheckoutView({
 
     setSubmitting(true);
     try {
+      const storedUtm = readStoredUtm();
+      const attribution = {
+        source: utm.source || storedUtm.source,
+        medium: utm.medium || storedUtm.medium,
+        campaign: utm.campaign || storedUtm.campaign,
+      };
       const order = await createOrder({
         idempotency_key: getCheckoutIdempotencyKey(signature),
         items: quoteItems,
@@ -366,12 +373,10 @@ export function CheckoutView({
         expected_total_cop: quoteData.total_cop,
         privacy_accepted: true,
         utm:
-          utm.source || utm.medium || utm.campaign
-            ? {
-                source: utm.source,
-                medium: utm.medium,
-                campaign: utm.campaign,
-              }
+          attribution.source ||
+          attribution.medium ||
+          attribution.campaign
+            ? attribution
             : undefined,
         website: honeypot,
       });
