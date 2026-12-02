@@ -4,27 +4,29 @@ import { MessageCircle, Search } from "lucide-react";
 import { CartButton } from "@/components/store/cart-button";
 import { MobileMenu } from "@/components/store/mobile-menu";
 import { Container } from "@/components/ui/container";
-import { SITE, STORE_LINKS } from "@/lib/site";
+import { STORE_LINKS } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
+import type { StoreSettings } from "@/types/api";
 
-export function Header() {
+export function Header({ settings }: { settings: StoreSettings }) {
   return (
     <header className="sticky top-0 z-40 border-b border-borde/70 bg-crema/95 backdrop-blur">
       <div className="bg-bosque text-crema">
         <Container className="flex min-h-9 items-center justify-center py-1 text-center text-[11px] font-semibold tracking-[0.04em] sm:text-xs">
-          Envío local en Armenia y municipios cercanos · Asesoría por WhatsApp
+          {settings.announcement ||
+            "Envío local en Armenia y municipios cercanos · Asesoría por WhatsApp"}
         </Container>
       </div>
 
       <Container className="flex min-h-[72px] items-center gap-3">
         <Link
           href="/"
-          aria-label={SITE.name}
+          aria-label={settings.business_name}
           className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ladrillo focus-visible:ring-offset-2 focus-visible:ring-offset-crema"
         >
           <Image
             src="/images/brand/logo.svg"
-            alt={SITE.name}
+            alt={settings.business_name}
             width={220}
             height={50}
             unoptimized
@@ -54,7 +56,10 @@ export function Header() {
             <Search className="size-5" strokeWidth={1.8} />
           </Link>
           <Link
-            href={whatsappLink("Hola, quiero asesoría para elegir mi colchón.")}
+            href={whatsappLink(
+              "Hola, quiero asesoría para elegir mi colchón.",
+              settings.whatsapp_number,
+            )}
             target="_blank"
             rel="noreferrer"
             aria-label="Escribir por WhatsApp"
