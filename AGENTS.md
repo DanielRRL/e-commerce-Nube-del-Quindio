@@ -48,6 +48,8 @@ No agregar frameworks HTTP (Gin, Echo, Chi), ORM (GORM, Ent, Prisma), GraphQL, R
 | Entender una decisión técnica | `docs/10-decisiones-tecnicas.md` |
 | WhatsApp oficial, agente o copiloto | `docs/11-whatsapp-oficial-y-agente.md` |
 | MCP, tools y seguridad del agente | `docs/12-mcp-whatsapp.md` |
+| Entender flujos, wireframes y criterios UX | `docs/13-frontend-ux-wireframes.md` |
+| Revisar QA del frontend | `docs/14-qa-frontend.md` |
 
 ---
 
