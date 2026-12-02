@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Camera, MessageCircle } from "lucide-react";
 import { Container } from "@/components/ui/container";
+import { formatPhoneCO } from "@/lib/checkout";
 import { SITE, STORE_LINKS } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
 import type { StoreSettings } from "@/types/api";
@@ -84,7 +85,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
           </p>
           <ul className="mt-4 space-y-2 text-sm text-crema/80">
             <li>{settings.address || SITE.address}</li>
-            <li>{settings.phone || SITE.phone}</li>
+            <li>{formatPhoneCO(settings.phone || SITE.phone)}</li>
             <li>{settings.email || SITE.email}</li>
             <li>
               <Link href="/envios" className="hover:text-crema">

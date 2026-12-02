@@ -20,6 +20,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { loadFeaturedProducts } from "@/lib/catalog";
+import { formatPhoneCO } from "@/lib/checkout";
 import { loadStoreSettings } from "@/lib/store-settings";
 import { SITE } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -441,7 +442,7 @@ export default async function HomePage() {
               </ButtonLink>
             </div>
             <p className="mt-5 text-xs text-tinta-suave">
-              {store.address || SITE.address} · {store.phone || SITE.phone}
+              {store.address || SITE.address} · {formatPhoneCO(store.phone || SITE.phone)}
             </p>
           </div>
         </Container>
