@@ -15,6 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import { ProductGrid } from "@/components/store/product-grid";
+import { StoreJsonLd } from "@/components/store/store-json-ld";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -118,8 +119,26 @@ export default async function HomePage() {
   const featuredProducts =
     featured.status === "ok" ? featured.data.data : [];
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
+
   return (
     <>
+      <StoreJsonLd settings={store} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <section className="texture-paper overflow-hidden border-b border-borde/70">
         <Container className="grid items-center gap-10 py-14 md:grid-cols-[1.05fr_0.95fr] md:py-20">
           <div>

@@ -27,12 +27,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categoryRoutes =
     categoriesResult.status === "ok"
-      ? categoriesResult.data.map((category) => ({
-          url: `${SITE.url}/categoria/${category.slug}`,
-          lastModified: new Date(),
-          changeFrequency: "weekly" as const,
-          priority: 0.8,
-        }))
+      ? categoriesResult.data
+          .filter((category) => category.product_count > 0)
+          .map((category) => ({
+            url: `${SITE.url}/categoria/${category.slug}`,
+            lastModified: new Date(),
+            changeFrequency: "weekly" as const,
+            priority: 0.8,
+          }))
       : [];
 
   const productRoutes =
