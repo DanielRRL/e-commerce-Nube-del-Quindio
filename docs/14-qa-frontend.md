@@ -173,4 +173,4 @@ Se corrigieron:
 - Configurar `APP_URL` del backend con el dominio real.
 - Definir número de WhatsApp y datos del negocio en Configuración.
 - Probar pago real/transferencia y logística según el negocio.
-- Opcional: agregar suite E2E con `@playwright/test` cuando el catálogo real esté cargado. El smoke actual es manual y está documentado en este archivo.
+- Suite E2E smoke con `@playwright/test` incluida para home, catálogo y protección de rutas admin. Ampliarla con compra completa cuando el catálogo real esté cargado.
