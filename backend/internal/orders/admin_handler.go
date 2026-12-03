@@ -139,7 +139,8 @@ func (h *AdminHandler) UpdatePayment(w http.ResponseWriter, r *http.Request) {
 		platform.WriteError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "Datos de pago inválidos.", nil, nil)
 		return
 	}
-	order, err := h.service.UpdatePayment(r.Context(), r.PathValue("id"), input.Status, input.Reference, "")
+	user, _ := admin.UserFromContext(r.Context())
+	order, err := h.service.UpdatePayment(r.Context(), r.PathValue("id"), input.Status, input.Reference, user.ID)
 	if err != nil {
 		h.writeError(w, r, err)
 		return
@@ -153,7 +154,8 @@ func (h *AdminHandler) UpdateDelivery(w http.ResponseWriter, r *http.Request) {
 		platform.WriteError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "Datos de entrega inválidos.", nil, nil)
 		return
 	}
-	order, err := h.service.UpdateDelivery(r.Context(), r.PathValue("id"), input)
+	user, _ := admin.UserFromContext(r.Context())
+	order, err := h.service.UpdateDelivery(r.Context(), r.PathValue("id"), input, user.ID)
 	if err != nil {
 		h.writeError(w, r, err)
 		return
@@ -167,7 +169,8 @@ func (h *AdminHandler) UpdateNotes(w http.ResponseWriter, r *http.Request) {
 		platform.WriteError(w, r, http.StatusBadRequest, "VALIDATION_ERROR", "Datos de nota inválidos.", nil, nil)
 		return
 	}
-	order, err := h.service.UpdateNotes(r.Context(), r.PathValue("id"), input.InternalNotes)
+	user, _ := admin.UserFromContext(r.Context())
+	order, err := h.service.UpdateNotes(r.Context(), r.PathValue("id"), input.InternalNotes, user.ID)
 	if err != nil {
 		h.writeError(w, r, err)
 		return

@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -186,7 +187,13 @@ func (s *Service) UpdatePayment(ctx context.Context, id, status, reference, admi
 	if err := platform.ValidateEnum(status, "pending", "paid", "partial", "refunded"); err != nil {
 		return AdminOrder{}, fmt.Errorf("payment status: %w", err)
 	}
-	tag, err := s.pool.Exec(ctx, `
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return AdminOrder{}, fmt.Errorf("begin payment update: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
 		UPDATE orders SET payment_status = $1, payment_reference = $2,
 		       paid_at = CASE WHEN $1 = 'paid' THEN NOW() ELSE paid_at END,
 		       updated_at = NOW()
@@ -198,10 +205,19 @@ func (s *Service) UpdatePayment(ctx context.Context, id, status, reference, admi
 	if tag.RowsAffected() == 0 {
 		return AdminOrder{}, ErrNotFound
 	}
+	if err := insertOrderAudit(ctx, tx, adminID, "order.payment_updated", id, map[string]any{
+		"status":    status,
+		"reference": reference,
+	}); err != nil {
+		return AdminOrder{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AdminOrder{}, fmt.Errorf("commit payment update: %w", err)
+	}
 	return s.GetAdmin(ctx, id)
 }
 
-func (s *Service) UpdateDelivery(ctx context.Context, id string, input DeliveryInput) (AdminOrder, error) {
+func (s *Service) UpdateDelivery(ctx context.Context, id string, input DeliveryInput, adminID string) (AdminOrder, error) {
 	phone, err := platform.NormalizePhoneCO(input.CustomerPhone)
 	if err != nil {
 		return AdminOrder{}, fmt.Errorf("customer phone: %w", err)
@@ -217,7 +233,13 @@ func (s *Service) UpdateDelivery(ctx context.Context, id string, input DeliveryI
 		}
 		scheduledDate = &parsed
 	}
-	tag, err := s.pool.Exec(ctx, `
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return AdminOrder{}, fmt.Errorf("begin delivery update: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
 		UPDATE orders SET customer_name = $1, customer_phone = $2,
 		       shipping_department = $3, shipping_city = $4,
 		       shipping_neighborhood = $5, shipping_address = $6,
@@ -232,18 +254,58 @@ func (s *Service) UpdateDelivery(ctx context.Context, id string, input DeliveryI
 	if tag.RowsAffected() == 0 {
 		return AdminOrder{}, ErrNotFound
 	}
+	if err := insertOrderAudit(ctx, tx, adminID, "order.delivery_updated", id, map[string]any{
+		"fields": []string{"customer_name", "customer_phone", "shipping_department", "shipping_city", "shipping_neighborhood", "shipping_address", "shipping_notes", "scheduled_delivery_date"},
+	}); err != nil {
+		return AdminOrder{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AdminOrder{}, fmt.Errorf("commit delivery update: %w", err)
+	}
 	return s.GetAdmin(ctx, id)
 }
 
-func (s *Service) UpdateNotes(ctx context.Context, id, notes string) (AdminOrder, error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE orders SET internal_notes = $1, updated_at = NOW() WHERE id = $2`, nullString(notes), id)
+func (s *Service) UpdateNotes(ctx context.Context, id, notes, adminID string) (AdminOrder, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return AdminOrder{}, fmt.Errorf("begin notes update: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `UPDATE orders SET internal_notes = $1, updated_at = NOW() WHERE id = $2`, nullString(notes), id)
 	if err != nil {
 		return AdminOrder{}, fmt.Errorf("update notes: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return AdminOrder{}, ErrNotFound
 	}
+	if err := insertOrderAudit(ctx, tx, adminID, "order.notes_updated", id, map[string]any{
+		"notes_empty": strings.TrimSpace(notes) == "",
+	}); err != nil {
+		return AdminOrder{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AdminOrder{}, fmt.Errorf("commit notes update: %w", err)
+	}
 	return s.GetAdmin(ctx, id)
+}
+
+func insertOrderAudit(ctx context.Context, tx pgx.Tx, adminID, action, orderID string, metadata map[string]any) error {
+	var userID any
+	if strings.TrimSpace(adminID) != "" {
+		userID = adminID
+	}
+	raw, err := json.Marshal(metadata)
+	if err != nil {
+		return fmt.Errorf("encode admin audit metadata: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO admin_audit_events (admin_user_id, action, entity_type, entity_id, metadata)
+		VALUES ($1, $2, 'order', $3, $4::jsonb)
+	`, userID, action, orderID, string(raw)); err != nil {
+		return fmt.Errorf("insert admin audit event: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {

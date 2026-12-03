@@ -94,7 +94,7 @@ func TestExportCSVNeutralizesFormulaCells(t *testing.T) {
 		ShippingDepartment: "Quindío",
 		ShippingCity:       "+Armenia",
 		ShippingAddress:    "Calle 10 # 20-30",
-	}); err != nil {
+	}, ""); err != nil {
 		t.Fatal(err)
 	}
 
