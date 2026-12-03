@@ -24,9 +24,11 @@ El frontend de desarrollo puede correr en otro puerto, pero las mutaciones admin
 
 ```bash
 cd frontend
+npm run test
 npm run lint
 npm run typecheck
 npm run build
+npm run smoke -- http://localhost:3001
 
 cd ..
 docker compose build web

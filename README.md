@@ -197,6 +197,8 @@ cd frontend
 cp .env.example .env.local
 npm install
 npm run dev
+npm run test
+npm run smoke -- http://localhost:3001
 ```
 
 El frontend de desarrollo corre en `http://localhost:3000` por defecto. Para probar las acciones administrativas, el origen del navegador debe coincidir con `APP_URL` del backend. En Docker Compose el valor por defecto es `http://localhost:3001`; si usas otro puerto, ajusta `APP_URL` en `.env` y reinicia la API.
