@@ -3,8 +3,8 @@ package admin
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/platform"
@@ -15,7 +15,7 @@ type Handler struct {
 	cookieSecure bool
 	sessionTTL   time.Duration
 	trustProxy   bool
-	limiter      *loginLimiter
+	limiter      *platform.RateLimiter
 }
 
 func NewHandler(service *Service, cookieSecure bool, sessionTTL time.Duration, trustProxy bool) *Handler {
@@ -24,7 +24,7 @@ func NewHandler(service *Service, cookieSecure bool, sessionTTL time.Duration, t
 		cookieSecure: cookieSecure,
 		sessionTTL:   sessionTTL,
 		trustProxy:   trustProxy,
-		limiter:      newLoginLimiter(5, 15*time.Minute),
+		limiter:      platform.NewRateLimiter(50000),
 	}
 }
 
@@ -41,7 +41,10 @@ func (h *Handler) RegisterProtected(mux *http.ServeMux) {
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	ip := clientIP(r, h.trustProxy)
-	if !h.limiter.Allow(ip, time.Now()) {
+	loginKey := "admin-login|" + ip
+	allowed, retry := h.limiter.Allow(loginKey, 5, 15*time.Minute)
+	if !allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(int(retry.Seconds())+1))
 		platform.WriteError(w, r, http.StatusTooManyRequests, "RATE_LIMITED", "Demasiados intentos. Intenta más tarde.", nil, nil)
 		return
 	}
@@ -67,7 +70,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		platform.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "No se pudo iniciar sesión.", nil, nil)
 		return
 	}
-	h.limiter.Reset(ip)
+	h.limiter.Reset(loginKey)
 	w.Header().Set("Cache-Control", "no-store")
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
@@ -147,40 +150,4 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 
 func clientIP(r *http.Request, trustProxy bool) string {
 	return platform.ClientIP(r, trustProxy)
-}
-
-type loginLimiter struct {
-	mu       sync.Mutex
-	attempts map[string][]time.Time
-	max      int
-	window   time.Duration
-}
-
-func newLoginLimiter(max int, window time.Duration) *loginLimiter {
-	return &loginLimiter{attempts: make(map[string][]time.Time), max: max, window: window}
-}
-
-func (l *loginLimiter) Allow(key string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	cutoff := now.Add(-l.window)
-	existing := l.attempts[key]
-	kept := existing[:0]
-	for _, attempt := range existing {
-		if attempt.After(cutoff) {
-			kept = append(kept, attempt)
-		}
-	}
-	if len(kept) >= l.max {
-		l.attempts[key] = kept
-		return false
-	}
-	l.attempts[key] = append(kept, now)
-	return true
-}
-
-func (l *loginLimiter) Reset(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.attempts, key)
 }

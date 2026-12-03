@@ -88,6 +88,13 @@ func (l *RateLimiter) Allow(key string, max int, window time.Duration) (bool, ti
 	return true, 0
 }
 
+// Reset removes the attempts for a key, for example after a successful login.
+func (l *RateLimiter) Reset(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.entries, key)
+}
+
 func (l *RateLimiter) cleanupLocked(now time.Time) {
 	if !l.lastCleanup.IsZero() && now.Sub(l.lastCleanup) < l.cleanupEach {
 		return

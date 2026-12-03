@@ -93,3 +93,29 @@ func TestCheckOrigin(t *testing.T) {
 func withAdminContext(r *http.Request, user User) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), userContextKey, user))
 }
+
+func TestHandlerLoginRateLimit(t *testing.T) {
+	handler := newAdminHandler(t)
+	for attempt := 0; attempt < 5; attempt++ {
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/auth/login",
+			strings.NewReader(`{"email":"admin@nubequindio.com","password":"wrong"}`))
+		request.RemoteAddr = "192.0.2.50:1234"
+		recorder := httptest.NewRecorder()
+		handler.Login(recorder, request)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401", attempt+1, recorder.Code)
+		}
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/auth/login",
+		strings.NewReader(`{"email":"admin@nubequindio.com","password":"wrong"}`))
+	request.RemoteAddr = "192.0.2.50:1234"
+	recorder := httptest.NewRecorder()
+	handler.Login(recorder, request)
+	if recorder.Code != http.StatusTooManyRequests {
+		t.Fatalf("sixth status = %d, want 429", recorder.Code)
+	}
+	if recorder.Header().Get("Retry-After") == "" {
+		t.Fatal("Retry-After header missing")
+	}
+}
