@@ -20,6 +20,8 @@ frontend/out/
 frontend/dist/
 frontend/.turbo/
 frontend/*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
 
 # Caché de imágenes (Google Drive se reconstruye)
 media-cache/

@@ -198,6 +198,7 @@ cp .env.example .env.local
 npm install
 npm run dev
 npm run test
+npm run test:e2e
 npm run smoke -- http://localhost:3001
 ```
 
