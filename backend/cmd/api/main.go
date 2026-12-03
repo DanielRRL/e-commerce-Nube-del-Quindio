@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/admin"
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/catalog"
@@ -83,12 +84,22 @@ func run() error {
 
 	mux.HandleFunc("/", platform.NotFoundHandler())
 
+	rateLimiter := platform.NewRateLimiter(50000)
+	rateLimitRules := []platform.RateLimitRule{
+		{Key: "orders-create", Method: http.MethodPost, Path: "/api/v1/orders", Max: 5, Window: 10 * time.Minute},
+		{Key: "checkout-quote", Method: http.MethodPost, Path: "/api/v1/checkout/quote", Max: 60, Window: time.Minute},
+		{Key: "order-public", Method: http.MethodGet, Path: "/api/v1/orders/", Prefix: true, Max: 30, Window: time.Minute},
+		{Key: "media-validate", Method: http.MethodPost, Path: "/api/v1/admin/media/drive/validate", Max: 30, Window: time.Minute},
+		{Key: "media-public", Method: http.MethodGet, Path: "/media/drive/", Prefix: true, Max: 120, Window: time.Minute},
+	}
+
 	handler := platform.Chain(
 		mux,
 		platform.RequestIDMiddleware,
 		platform.RecoverMiddleware(logger),
 		platform.AccessLogMiddleware(logger),
 		platform.SecurityHeadersMiddleware,
+		platform.RateLimitMiddleware(rateLimiter, cfg.TrustProxy, rateLimitRules),
 		platform.BodyLimitMiddleware(cfg.MaxBodyBytes),
 	)
 
