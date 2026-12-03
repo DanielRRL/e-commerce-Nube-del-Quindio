@@ -98,11 +98,12 @@ func (h *AdminHandler) ExportCSV(w http.ResponseWriter, r *http.Request) {
 }
 
 func safeCSVCell(value string) string {
-	if value == "" {
+	trimmed := strings.TrimLeft(value, " \t\r\n")
+	if trimmed == "" {
 		return value
 	}
-	switch value[0] {
-	case '=', '+', '-', '@', '\t', '\r':
+	switch trimmed[0] {
+	case '=', '+', '-', '@':
 		return "'" + value
 	default:
 		return value
