@@ -28,6 +28,7 @@ npm run test
 npm run lint
 npm run typecheck
 npm run build
+npm run test:e2e
 npm run smoke -- http://localhost:3001
 
 cd ..
