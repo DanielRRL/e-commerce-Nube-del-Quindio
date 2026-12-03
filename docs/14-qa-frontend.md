@@ -98,6 +98,9 @@ También se probó:
 - Falta de stock detectada en la cotización.
 - Error `OUT_OF_STOCK` al confirmar el pedido desde la API.
 - Pedido con token inválido → 404.
+- Pedido público con datos enmascarados: sin correo, dirección completa, teléfono completo ni `public_token`.
+- Rate limiting en consulta pública: la solicitud 31 en un minuto responde `429`.
+- Cabeceras CSP, `Referrer-Policy: no-referrer`, `X-Content-Type-Options` y `X-Frame-Options` verificadas con `curl -I`.
 
 ### Admin
 
@@ -145,6 +148,8 @@ Se corrigieron:
 - `sitemap.xml` dinámico con categorías con productos y productos activos.
 - `robots.txt` bloquea admin, API, carrito, checkout y pedidos.
 - `manifest.webmanifest`.
+- JSON-LD serializado con escape de `<`, `>`, `&` y separadores Unicode; prueba unitaria incluida.
+- `Cache-Control: no-store` y `X-Robots-Tag: noindex` en pedidos y API administrativa.
 
 ---
 
@@ -165,4 +170,4 @@ Se corrigieron:
 - Configurar `APP_URL` del backend con el dominio real.
 - Definir número de WhatsApp y datos del negocio en Configuración.
 - Probar pago real/transferencia y logística según el negocio.
-- Opcional: agregar suite automatizada con `@playwright/test` cuando el catálogo real esté cargado.
+- Opcional: agregar suite E2E con `@playwright/test` cuando el catálogo real esté cargado. El smoke actual es manual y está documentado en este archivo.

@@ -495,12 +495,19 @@ NEXT_PUBLIC_SITE_URL=https://tienda.com
 
 ### 9.3 VPS con Docker Compose
 
-- Caddy o Nginx delante de Next.
+El repositorio incluye `compose.prod.yml` y un `Caddyfile` de referencia:
+
+```bash
+cp .env.production.example .env.production
+docker compose -f compose.yml -f compose.prod.yml --env-file .env.production up -d --build
+```
+
+- Caddy publica solo `80/443` y gestiona TLS.
+- PostgreSQL y API no se publican al host.
 - `/` → Next.
-- `/api` y `/media` → Next rewrite o proxy directo a Go.
+- `/api` y `/media` → Next rewrite hacia la red privada.
 - PostgreSQL en volumen.
-- Caché de imágenes en volumen.
-- Certificado TLS automático.
+- Caché de imágenes en volumen con límite y TTL.
 - Backups con `pg_dump` y copia del volumen.
 
 ### 9.4 Migraciones
@@ -521,6 +528,8 @@ frontend: npm ci && npm run lint && npm run build
 ```
 
 - Tests de integración con PostgreSQL de servicio.
+- `go test -race` y `govulncheck` en backend.
+- Frontend: tests unitarios, lint, typecheck y build.
 - Build de Docker opcional.
 
 ---

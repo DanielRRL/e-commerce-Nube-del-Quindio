@@ -156,7 +156,11 @@ nube-quindio/
 │   └── logos/
 ├── docs/
 ├── .github/workflows/backend.yml
+├── .github/workflows/frontend.yml
 ├── compose.yml
+├── compose.prod.yml
+├── Caddyfile
+├── .env.production.example
 ├── go.work
 ├── Makefile
 ├── AGENTS.md
@@ -206,6 +210,26 @@ docker compose up -d
 - Frontend: `http://localhost:3001`
 - API: `http://localhost:8080`
 - PostgreSQL: `localhost:5434`
+
+### Producción
+
+El compose base es de desarrollo. Para producción usa el override y un archivo de variables real:
+
+```bash
+cp .env.production.example .env.production
+# Edita DOMAIN, APP_URL, NEXT_PUBLIC_SITE_URL, contraseñas y correo.
+docker compose -f compose.yml -f compose.prod.yml --env-file .env.production up -d --build
+```
+
+En producción:
+
+- Caddy publica solo `80/443` y gestiona TLS.
+- PostgreSQL y la API no se publican al host.
+- `APP_ENV=production`, `COOKIE_SECURE=true` y `TRUST_PROXY=true`.
+- El build del frontend recibe `NEXT_PUBLIC_SITE_URL` real.
+- El volumen `media_cache` conserva la caché descartable.
+- Configura backups de PostgreSQL y prueba una restauración antes de abrir la tienda.
+- El CI ejecuta backend (`go test -race`) y frontend (tests, lint, typecheck y build).
 
 Para crear o cambiar la contraseña del administrador:
 
