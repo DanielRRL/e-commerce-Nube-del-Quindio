@@ -403,7 +403,7 @@ func (s *Service) cancelOrder(ctx context.Context, id, note, adminID string) err
 	if current == string(StatusCancelled) {
 		return nil
 	}
-	if current == string(StatusDelivered) {
+	if !isAllowedTransition(current, string(StatusCancelled)) {
 		return ErrInvalidTransition
 	}
 	var userID any
