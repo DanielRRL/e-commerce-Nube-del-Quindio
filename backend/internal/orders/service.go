@@ -344,29 +344,98 @@ func (s *Service) GetByID(ctx context.Context, id string) (Order, error) {
 	return order, nil
 }
 
-func (s *Service) GetPublic(ctx context.Context, orderNumber int64, token string) (Order, error) {
+func (s *Service) GetPublic(ctx context.Context, orderNumber int64, token string) (PublicOrder, error) {
 	if err := platform.ValidateUUID(token); err != nil {
-		return Order{}, ErrNotFound
+		return PublicOrder{}, ErrNotFound
 	}
-	var id string
+
+	var order PublicOrder
+	var id, customerName, customerPhone string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id FROM orders WHERE order_number = $1 AND public_token = $2
-	`, orderNumber, token).Scan(&id)
+		SELECT id, order_number, status, payment_status, payment_method,
+		       fulfillment_type, customer_name, customer_phone,
+		       COALESCE(shipping_city, ''), COALESCE(shipping_neighborhood, ''),
+		       subtotal_cop, shipping_cop, total_cop, created_at
+		FROM orders
+		WHERE order_number = $1 AND public_token = $2
+	`, orderNumber, token).Scan(
+		&id, &order.OrderNumber, &order.Status, &order.PaymentStatus,
+		&order.PaymentMethod, &order.FulfillmentType, &customerName,
+		&customerPhone, &order.ShippingCity, &order.ShippingNeighborhood,
+		&order.SubtotalCOP, &order.ShippingCOP, &order.TotalCOP, &order.CreatedAt,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Order{}, ErrNotFound
+		return PublicOrder{}, ErrNotFound
 	}
 	if err != nil {
-		return Order{}, fmt.Errorf("find public order: %w", err)
+		return PublicOrder{}, fmt.Errorf("find public order: %w", err)
 	}
-	order, err := s.GetByID(ctx, id)
+
+	order.CustomerName = maskName(customerName)
+	order.CustomerPhone = maskPhone(customerPhone)
+
+	items, err := s.loadOrderItems(ctx, id)
 	if err != nil {
-		return Order{}, err
+		return PublicOrder{}, err
 	}
+	order.Items = make([]PublicOrderItem, 0, len(items))
+	for _, item := range items {
+		publicItem := PublicOrderItem{
+			ProductName:  item.ProductName,
+			VariantName:  item.VariantName,
+			SKU:          item.SKU,
+			Quantity:     item.Quantity,
+			UnitPriceCOP: item.UnitPriceCOP,
+			LineTotalCOP: item.LineTotalCOP,
+			IsBundle:     item.IsBundle,
+		}
+		for _, component := range item.Components {
+			publicItem.Components = append(publicItem.Components, PublicOrderComponent{
+				ComponentName: component.ComponentName,
+				ComponentSKU:  component.ComponentSKU,
+				Quantity:      component.Quantity,
+				UnitPriceCOP:  component.UnitPriceCOP,
+			})
+		}
+		order.Items = append(order.Items, publicItem)
+	}
+
 	store, err := s.settings.Get(ctx)
 	if err == nil {
-		order.WhatsAppURL = buildWhatsAppURL(store, order)
+		order.WhatsAppURL = buildWhatsAppURL(store, Order{
+			OrderNumber: order.OrderNumber,
+			TotalCOP:    order.TotalCOP,
+		})
 	}
 	return order, nil
+}
+
+func maskName(value string) string {
+	fields := strings.Fields(value)
+	if len(fields) == 0 {
+		return ""
+	}
+	if len(fields) == 1 {
+		return fields[0]
+	}
+	last := []rune(fields[len(fields)-1])
+	if len(last) == 0 {
+		return fields[0]
+	}
+	return fields[0] + " " + string(last[:1]) + "."
+}
+
+func maskPhone(value string) string {
+	digits := make([]rune, 0, len(value))
+	for _, char := range value {
+		if char >= '0' && char <= '9' {
+			digits = append(digits, char)
+		}
+	}
+	if len(digits) < 4 {
+		return "••••"
+	}
+	return "•••• " + string(digits[len(digits)-2:])
 }
 
 func (s *Service) findByOrderNumber(ctx context.Context, orderNumber int64) (Order, error) {

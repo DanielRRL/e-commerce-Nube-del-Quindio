@@ -461,24 +461,28 @@ Reglas:
 GET /api/v1/orders/1001?token=uuid
 ```
 
-Devuelve el resumen público del pedido:
+Devuelve un resumen público con datos personales enmascarados:
 
 ```json
 {
   "order_number": 1001,
   "status": "pending_confirmation",
   "payment_status": "pending",
+  "payment_method": "whatsapp",
   "fulfillment_type": "delivery",
-  "customer_name": "Laura Gómez",
+  "customer_name": "Laura G.",
+  "customer_phone": "•••• 67",
   "shipping_city": "Armenia",
-  "shipping_address": "Calle 10 # 20-30",
+  "shipping_neighborhood": "El Nogal",
   "items": [
     {
       "product_name": "Colchón Ortopédico Comfort",
       "variant_name": "Doble 140 × 190 cm",
+      "sku": "COL-ORT-140",
       "quantity": 1,
       "unit_price_cop": 1450000,
-      "line_total_cop": 1450000
+      "line_total_cop": 1450000,
+      "is_bundle": false
     }
   ],
   "subtotal_cop": 1450000,
@@ -489,7 +493,11 @@ Devuelve el resumen público del pedido:
 }
 ```
 
-Sin token válido: `404`.
+Reglas:
+
+- No devuelve correo, dirección completa, notas, IDs internos ni `public_token`.
+- Responde con `Cache-Control: no-store` y `X-Robots-Tag: noindex, nofollow`.
+- Sin token válido: `404`.
 
 ### 5.10 Imagen de Drive
 

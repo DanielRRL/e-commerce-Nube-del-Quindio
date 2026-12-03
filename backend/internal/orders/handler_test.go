@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -67,6 +68,19 @@ func TestHandlerQuoteAndCreate(t *testing.T) {
 	handler.GetPublic(recorder, request)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("public order status = %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if got := recorder.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
+	if got := recorder.Header().Get("X-Robots-Tag"); !strings.Contains(got, "noindex") {
+		t.Fatalf("X-Robots-Tag = %q, want noindex", got)
+	}
+	var public PublicOrder
+	if err := json.Unmarshal(recorder.Body.Bytes(), &public); err != nil {
+		t.Fatal(err)
+	}
+	if public.OrderNumber != order.OrderNumber {
+		t.Fatalf("public order number = %d, want %d", public.OrderNumber, order.OrderNumber)
 	}
 }
 
