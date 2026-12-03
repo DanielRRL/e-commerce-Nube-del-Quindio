@@ -150,6 +150,49 @@ func TestCreateOrderAndIdempotency(t *testing.T) {
 	}
 }
 
+func TestQuoteAggregatesDuplicateVariantLines(t *testing.T) {
+	service, fixture := newOrderService(t)
+	ctx := context.Background()
+
+	quote, err := service.Quote(ctx, QuoteRequest{
+		Items: []QuoteItemInput{
+			{VariantID: fixture.VariantID, Quantity: 2},
+			{VariantID: fixture.VariantID, Quantity: 2},
+		},
+		FulfillmentType: "delivery",
+		DeliveryZoneID:  fixture.ZoneID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(quote.Items) != 1 || quote.Items[0].Quantity != 4 {
+		t.Fatalf("quote items = %+v, want one line of quantity 4", quote.Items)
+	}
+	if len(quote.Issues) != 1 || quote.Issues[0].Code != "OUT_OF_STOCK" {
+		t.Fatalf("quote issues = %+v, want OUT_OF_STOCK", quote.Issues)
+	}
+}
+
+func TestQuoteAggregatesBundleAndStandaloneDemand(t *testing.T) {
+	service, fixture := newOrderService(t)
+	ctx := context.Background()
+
+	quote, err := service.Quote(ctx, QuoteRequest{
+		Items: []QuoteItemInput{
+			{VariantID: fixture.ComboID, Quantity: 2},
+			{VariantID: fixture.VariantID, Quantity: 2},
+		},
+		FulfillmentType: "delivery",
+		DeliveryZoneID:  fixture.ZoneID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(quote.Issues) == 0 {
+		t.Fatalf("quote = %+v, want an availability issue for shared component demand", quote)
+	}
+}
+
 func TestCreateOrderOutOfStock(t *testing.T) {
 	service, fixture := newOrderService(t)
 	ctx := context.Background()

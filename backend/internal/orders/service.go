@@ -46,6 +46,7 @@ func (s *Service) Quote(ctx context.Context, request QuoteRequest) (Quote, error
 	}
 
 	ids := make([]string, 0, len(request.Items))
+	quantities := make(map[string]int, len(request.Items))
 	for _, item := range request.Items {
 		if item.Quantity < 1 || item.Quantity > 10 {
 			return Quote{}, fmt.Errorf("%w: quantity must be between 1 and 10", ErrInvalidInput)
@@ -53,7 +54,20 @@ func (s *Service) Quote(ctx context.Context, request QuoteRequest) (Quote, error
 		if err := platform.ValidateUUID(item.VariantID); err != nil {
 			return Quote{}, fmt.Errorf("%w: invalid variant", ErrInvalidInput)
 		}
-		ids = append(ids, item.VariantID)
+		if _, seen := quantities[item.VariantID]; !seen {
+			ids = append(ids, item.VariantID)
+		}
+		quantities[item.VariantID] += item.Quantity
+		if quantities[item.VariantID] > 10 {
+			return Quote{}, fmt.Errorf("%w: total quantity per variant must be between 1 and 10", ErrInvalidInput)
+		}
+	}
+	normalized := make([]QuoteItemInput, 0, len(ids))
+	for _, variantID := range ids {
+		normalized = append(normalized, QuoteItemInput{
+			VariantID: variantID,
+			Quantity:  quantities[variantID],
+		})
 	}
 
 	variants, err := s.loadCheckoutVariants(ctx, ids)
@@ -71,8 +85,13 @@ func (s *Service) Quote(ctx context.Context, request QuoteRequest) (Quote, error
 		return Quote{}, err
 	}
 
-	quote := Quote{Items: make([]QuoteItem, 0, len(request.Items)), Issues: make([]Issue, 0)}
-	for _, input := range request.Items {
+	quote := Quote{Items: make([]QuoteItem, 0, len(normalized)), Issues: make([]Issue, 0)}
+	lines := make([]QuoteItem, 0, len(normalized))
+	requirements := make(map[string]int)
+	stock := make(map[string]int)
+	tracked := make(map[string]bool)
+
+	for _, input := range normalized {
 		variant, ok := variants[input.VariantID]
 		if !ok || !variant.Active {
 			return Quote{}, fmt.Errorf("%w: variant not found", ErrInvalidInput)
@@ -91,12 +110,72 @@ func (s *Service) Quote(ctx context.Context, request QuoteRequest) (Quote, error
 		}
 		if variant.IsBundle {
 			item.Components = components[variant.ID]
-			item.Available, item.AvailableQuantity, item.Issue = bundleAvailability(item.Components, input.Quantity)
+			if len(item.Components) == 0 {
+				item.Issue = "BUNDLE_INCOMPLETE"
+			}
+			for _, component := range item.Components {
+				if component.Quantity <= 0 {
+					item.Issue = "BUNDLE_INVALID"
+					continue
+				}
+				requirements[component.VariantID] += input.Quantity * component.Quantity
+				stock[component.VariantID] = component.StockQuantity
+				tracked[component.VariantID] = component.TrackStock
+			}
 		} else {
-			item.Available, item.AvailableQuantity, item.Issue = simpleAvailability(variant, input.Quantity)
+			requirements[variant.ID] += input.Quantity
+			stock[variant.ID] = variant.StockQuantity
+			tracked[variant.ID] = variant.TrackStock
+		}
+		lines = append(lines, item)
+	}
+
+	for _, item := range lines {
+		if item.Issue != "" {
+			quote.Issues = append(quote.Issues, Issue{Code: item.Issue, VariantID: item.VariantID, Message: item.Issue})
+			quote.Items = append(quote.Items, item)
+			quote.SubtotalCOP += item.LineTotalCOP
+			continue
+		}
+		if item.IsBundle {
+			minAvailable := -1
+			allUntracked := true
+			for _, component := range item.Components {
+				if !tracked[component.VariantID] {
+					continue
+				}
+				allUntracked = false
+				available := stock[component.VariantID] / component.Quantity
+				if minAvailable == -1 || available < minAvailable {
+					minAvailable = available
+				}
+				if stock[component.VariantID] < requirements[component.VariantID] {
+					item.Issue = "OUT_OF_STOCK"
+				}
+			}
+			if allUntracked {
+				item.Available = true
+				item.AvailableQuantity = 0
+			} else if item.Issue != "" {
+				item.Available = false
+				item.AvailableQuantity = minAvailable
+			} else {
+				item.Available = true
+				item.AvailableQuantity = minAvailable
+			}
+		} else if !tracked[item.VariantID] {
+			item.Available = true
+			item.AvailableQuantity = 0
+		} else if stock[item.VariantID] >= requirements[item.VariantID] {
+			item.Available = true
+			item.AvailableQuantity = stock[item.VariantID]
+		} else {
+			item.Available = false
+			item.AvailableQuantity = stock[item.VariantID]
+			item.Issue = "OUT_OF_STOCK"
 		}
 		if item.Issue != "" {
-			quote.Issues = append(quote.Issues, Issue{Code: item.Issue, VariantID: variant.ID, Message: item.Issue})
+			quote.Issues = append(quote.Issues, Issue{Code: item.Issue, VariantID: item.VariantID, Message: item.Issue})
 		}
 		quote.Items = append(quote.Items, item)
 		quote.SubtotalCOP += item.LineTotalCOP
@@ -569,44 +648,6 @@ func (s *Service) loadCheckoutComponents(ctx context.Context, bundleIDs []string
 		result[bundleID] = append(result[bundleID], component)
 	}
 	return result, rows.Err()
-}
-
-func simpleAvailability(variant checkoutVariant, quantity int) (bool, int, string) {
-	if !variant.TrackStock {
-		return true, 0, ""
-	}
-	if variant.StockQuantity >= quantity {
-		return true, variant.StockQuantity, ""
-	}
-	return false, variant.StockQuantity, "OUT_OF_STOCK"
-}
-
-func bundleAvailability(components []QuoteComponent, quantity int) (bool, int, string) {
-	if len(components) == 0 {
-		return false, 0, "BUNDLE_INCOMPLETE"
-	}
-	minAvailable := -1
-	allUntracked := true
-	for _, component := range components {
-		if component.Quantity <= 0 {
-			return false, 0, "BUNDLE_INVALID"
-		}
-		if !component.TrackStock {
-			continue
-		}
-		allUntracked = false
-		available := component.StockQuantity / component.Quantity
-		if minAvailable == -1 || available < minAvailable {
-			minAvailable = available
-		}
-	}
-	if allUntracked {
-		return true, 0, ""
-	}
-	if minAvailable >= quantity {
-		return true, minAvailable, ""
-	}
-	return false, minAvailable, "OUT_OF_STOCK"
 }
 
 func buildWhatsAppURL(store settings.Store, order Order) string {
