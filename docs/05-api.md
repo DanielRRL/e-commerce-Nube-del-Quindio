@@ -871,9 +871,12 @@ El estado de pago no bloquea el estado logístico; el admin puede confirmar un p
 |---|---|
 | `POST /admin/auth/login` | 5 / 15 min por IP |
 | `POST /orders` | 5 / 10 min por IP |
+| `GET /orders/{number}` | 30 / min por IP |
 | `POST /checkout/quote` | 60 / min por IP |
-| `POST /admin/media/drive/validate` | 30 / min por admin |
-| `GET /media/drive/*` | Sin límite propio; la caché absorbe |
+| `POST /admin/media/drive/validate` | 30 / min por IP |
+| `GET /media/drive/*` | 120 / min por IP |
+
+Los límites son en memoria y asumen una sola instancia. Detrás de un proxy, `TRUST_PROXY=true` debe activarse solo si el proxy elimina y reescribe `X-Forwarded-For`.
 
 ---
 
