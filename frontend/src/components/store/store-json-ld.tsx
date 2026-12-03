@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/seo/json-ld";
 import { SITE } from "@/lib/site";
 import type { StoreSettings } from "@/types/api";
 
@@ -62,13 +63,10 @@ export function StoreJsonLd({ settings }: { settings: StoreSettings }) {
   };
 
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@graph": [store, website],
-        }),
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [store, website],
       }}
     />
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { SITE } from "@/lib/site";
 
 export type Crumb = { href: string; label: string };
@@ -61,10 +62,5 @@ export function BreadcrumbsJsonLd({ items }: { items: Crumb[] }) {
     })),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }
