@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, PackageCheck, Sparkles } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Breadcrumbs, BreadcrumbsJsonLd } from "@/components/store/breadcrumbs";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductGallery } from "@/components/store/product-gallery";
@@ -93,12 +94,7 @@ function ProductJsonLd({ product }: { product: Product }) {
       : {}),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }
 
 export default async function ProductPage({

@@ -14,6 +14,7 @@ import {
   Star,
   Truck,
 } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ProductGrid } from "@/components/store/product-grid";
 import { StoreJsonLd } from "@/components/store/store-json-ld";
 import { Badge } from "@/components/ui/badge";
@@ -135,10 +136,7 @@ export default async function HomePage() {
   return (
     <>
       <StoreJsonLd settings={store} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      <JsonLd data={faqJsonLd} />
       <section className="texture-paper overflow-hidden border-b border-borde/70">
         <Container className="grid items-center gap-10 py-14 md:grid-cols-[1.05fr_0.95fr] md:py-20">
           <div>
