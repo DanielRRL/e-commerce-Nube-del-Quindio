@@ -57,7 +57,7 @@ func run() error {
 	catalogService := catalog.NewService(pool)
 	catalog.NewHandler(catalogService).Register(mux)
 
-	mediaService := platform.NewMediaService(cfg.MediaCacheDir)
+	mediaService := platform.NewMediaServiceWithLimits(cfg.MediaCacheDir, cfg.MediaCacheMaxBytes, cfg.MediaCacheTTL)
 	mux.HandleFunc("GET /media/drive/{file_id}", platform.MediaHandler(mediaService, logger))
 
 	settingsService := settings.NewService(pool)

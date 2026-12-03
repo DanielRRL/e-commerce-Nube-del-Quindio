@@ -452,6 +452,14 @@ No se permite `http://`, `localhost`, IPs privadas, `file://`, `ftp://` ni hosts
 
 Para 300 imágenes de ~1 MB, el almacenamiento es ~300 MB, más las versiones de 600/1200/1600/2000 px. La caché puede llegar a 1–2 GB; sigue siendo manejable en un volumen pequeño.
 
+Controles operativos:
+
+- `MEDIA_CACHE_MAX_BYTES` limita el tamaño total (por defecto 2 GB).
+- `MEDIA_CACHE_TTL_HOURS` elimina archivos sin uso (por defecto 720 horas).
+- La limpieza se ejecuta como máximo una vez por hora y protege los archivos que se siguen sirviendo.
+- Las descargas simultáneas de la misma imagen se deduplican con `singleflight`.
+- Solo se aceptan redirecciones HTTPS hacia `drive.google.com`, `docs.google.com` o `*.googleusercontent.com`.
+
 ---
 
 ## 15. Backup y migración

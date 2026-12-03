@@ -83,3 +83,33 @@ func TestAdminHandlerOrderEndpoints(t *testing.T) {
 		t.Fatalf("dashboard status = %d", recorder.Code)
 	}
 }
+
+func TestExportCSVNeutralizesFormulaCells(t *testing.T) {
+	service, fixture := newOrderService(t)
+	handler := NewAdminHandler(service)
+	order := createTestOrder(t, service, fixture, 1)
+	if _, err := service.UpdateDelivery(t.Context(), order.ID, DeliveryInput{
+		CustomerName:       "=SUM(1,1)",
+		CustomerPhone:      "3001234567",
+		ShippingDepartment: "Quindío",
+		ShippingCity:       "+Armenia",
+		ShippingAddress:    "Calle 10 # 20-30",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	recorder := httptest.NewRecorder()
+	handler.ExportCSV(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/admin/orders/export.csv", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("csv status = %d: %s", recorder.Code, recorder.Body.String())
+	}
+	body := recorder.Body.String()
+	if !strings.HasPrefix(body, "\ufeff") {
+		t.Fatal("csv is missing UTF-8 BOM")
+	}
+	for _, want := range []string{"'=SUM(1,1)", "'+Armenia"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("csv body does not contain %q: %s", want, body)
+		}
+	}
+}
