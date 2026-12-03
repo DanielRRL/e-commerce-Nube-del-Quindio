@@ -2,7 +2,9 @@ package orders
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/DanielRRL/e-commerce-Nube-del-Quindio/backend/internal/settings"
@@ -110,8 +112,33 @@ func TestCreateOrderAndIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPublic() error = %v", err)
 	}
-	if public.ID != result.Order.ID {
-		t.Fatalf("public order = %+v", public)
+	if public.OrderNumber != result.Order.OrderNumber {
+		t.Fatalf("public order number = %d, want %d", public.OrderNumber, result.Order.OrderNumber)
+	}
+	if public.CustomerName != "Laura G." {
+		t.Fatalf("public customer name = %q, want masked value", public.CustomerName)
+	}
+	if public.CustomerPhone != "•••• 67" {
+		t.Fatalf("public phone = %q, want masked value", public.CustomerPhone)
+	}
+	if public.WhatsAppURL == "" {
+		t.Fatal("public whatsapp URL missing")
+	}
+	payload, err := json.Marshal(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{
+		"laura@example.com",
+		"Calle 10 # 20-30",
+		"3001234567",
+		"public_token",
+		"customer_email",
+		"shipping_address",
+	} {
+		if strings.Contains(string(payload), forbidden) {
+			t.Fatalf("public order leaked %q: %s", forbidden, payload)
+		}
 	}
 
 	var stock int

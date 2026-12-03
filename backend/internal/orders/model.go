@@ -171,6 +171,45 @@ type OrderItem struct {
 	Components   []OrderItemComponent `json:"components,omitempty"`
 }
 
+// PublicOrder is the privacy-safe view returned by the customer-facing order
+// lookup. It intentionally omits internal IDs, the public token, email, full
+// address and full phone number.
+type PublicOrder struct {
+	OrderNumber          int64             `json:"order_number"`
+	Status               Status            `json:"status"`
+	PaymentStatus        PaymentStatus     `json:"payment_status"`
+	PaymentMethod        string            `json:"payment_method"`
+	FulfillmentType      string            `json:"fulfillment_type"`
+	CustomerName         string            `json:"customer_name"`
+	CustomerPhone        string            `json:"customer_phone"`
+	ShippingCity         string            `json:"shipping_city,omitempty"`
+	ShippingNeighborhood string            `json:"shipping_neighborhood,omitempty"`
+	SubtotalCOP          int64             `json:"subtotal_cop"`
+	ShippingCOP          int64             `json:"shipping_cop"`
+	TotalCOP             int64             `json:"total_cop"`
+	Items                []PublicOrderItem `json:"items"`
+	CreatedAt            time.Time         `json:"created_at"`
+	WhatsAppURL          string            `json:"whatsapp_url,omitempty"`
+}
+
+type PublicOrderItem struct {
+	ProductName  string                 `json:"product_name"`
+	VariantName  string                 `json:"variant_name"`
+	SKU          string                 `json:"sku"`
+	Quantity     int                    `json:"quantity"`
+	UnitPriceCOP int64                  `json:"unit_price_cop"`
+	LineTotalCOP int64                  `json:"line_total_cop"`
+	IsBundle     bool                   `json:"is_bundle"`
+	Components   []PublicOrderComponent `json:"components,omitempty"`
+}
+
+type PublicOrderComponent struct {
+	ComponentName string `json:"component_name"`
+	ComponentSKU  string `json:"component_sku"`
+	Quantity      int    `json:"quantity"`
+	UnitPriceCOP  int64  `json:"unit_price_cop"`
+}
+
 type Order struct {
 	ID                   string        `json:"id"`
 	OrderNumber          int64         `json:"order_number"`

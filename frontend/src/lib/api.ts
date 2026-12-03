@@ -5,6 +5,7 @@ import type {
   DeliveryZone,
   Order,
   OrderInput,
+  PublicOrder,
   Product,
   ProductListResponse,
   StoreSettings,
@@ -126,7 +127,7 @@ export function createOrder(body: OrderInput) {
 }
 
 export function getOrder(orderNumber: number | string, token: string) {
-  return apiFetch<Order>(
+  return apiFetch<PublicOrder>(
     `/api/v1/orders/${encodeURIComponent(String(orderNumber))}?token=${encodeURIComponent(token)}`,
   );
 }

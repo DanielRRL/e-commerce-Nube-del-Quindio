@@ -231,6 +231,42 @@ export type OrderInput = {
   website?: string;
 };
 
+export type PublicOrderComponent = {
+  component_name: string;
+  component_sku: string;
+  quantity: number;
+  unit_price_cop: number;
+};
+
+export type PublicOrderItem = {
+  product_name: string;
+  variant_name: string;
+  sku: string;
+  quantity: number;
+  unit_price_cop: number;
+  line_total_cop: number;
+  is_bundle: boolean;
+  components?: PublicOrderComponent[];
+};
+
+export type PublicOrder = {
+  order_number: number;
+  status: string;
+  payment_status: string;
+  payment_method: string;
+  fulfillment_type: string;
+  customer_name: string;
+  customer_phone: string;
+  shipping_city?: string;
+  shipping_neighborhood?: string;
+  subtotal_cop: number;
+  shipping_cop: number;
+  total_cop: number;
+  items: PublicOrderItem[];
+  created_at: string;
+  whatsapp_url?: string;
+};
+
 export type OrderItem = {
   id: string;
   variant_id?: string;

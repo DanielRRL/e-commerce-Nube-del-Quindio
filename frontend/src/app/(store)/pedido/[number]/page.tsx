@@ -21,12 +21,11 @@ import {
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
-  formatPhoneCO,
 } from "@/lib/checkout";
 import { formatCOP } from "@/lib/money";
 import { loadStoreSettings } from "@/lib/store-settings";
 import { whatsappLink } from "@/lib/whatsapp";
-import type { Order } from "@/types/api";
+import type { PublicOrder } from "@/types/api";
 
 const statusVariant: Record<
   string,
@@ -65,7 +64,7 @@ export async function generateMetadata({
   };
 }
 
-function OrderHero({ order }: { order: Order }) {
+function OrderHero({ order }: { order: PublicOrder }) {
   const cancelled = order.status === "cancelled";
   const delivered = order.status === "delivered";
 
@@ -123,7 +122,7 @@ export default async function OrderPage({
 
   if (!token || !/^\d+$/.test(number)) notFound();
 
-  let order: Order;
+  let order: PublicOrder;
   try {
     order = await getOrder(number, token);
   } catch (error) {
@@ -201,8 +200,8 @@ export default async function OrderPage({
               </div>
 
               <ul className="divide-y divide-borde">
-                {order.items.map((item) => (
-                  <li key={item.id} className="py-4">
+                {order.items.map((item, index) => (
+                  <li key={`${item.sku}-${index}`} className="py-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <p className="font-display text-lg leading-tight text-bosque">
@@ -272,22 +271,14 @@ export default async function OrderPage({
                     {order.fulfillment_type === "delivery" ? (
                       <>
                         <p className="font-bold text-bosque">
-                          {order.shipping_address}
-                        </p>
-                        <p className="mt-0.5 text-xs">
-                          {[
-                            order.shipping_neighborhood,
-                            order.shipping_city,
-                            order.shipping_department,
-                          ]
+                          {[order.shipping_neighborhood, order.shipping_city]
                             .filter(Boolean)
-                            .join(", ")}
+                            .join(", ") || "Entrega local"}
                         </p>
-                        {order.shipping_notes ? (
-                          <p className="mt-1 text-xs italic">
-                            “{order.shipping_notes}”
-                          </p>
-                        ) : null}
+                        <p className="mt-1 text-xs leading-relaxed">
+                          Dirección registrada. Escríbenos si necesitas
+                          cambiarla.
+                        </p>
                       </>
                     ) : (
                       <>
@@ -311,7 +302,7 @@ export default async function OrderPage({
                   {order.customer_name}
                 </p>
                 <p className="mt-0.5 text-xs text-tinta-suave">
-                  {formatPhoneCO(order.customer_phone)}
+                  Teléfono {order.customer_phone}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-arena/60 px-2.5 py-1 text-[11px] font-semibold text-bosque">

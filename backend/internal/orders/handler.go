@@ -56,6 +56,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if result.Duplicate {
 		status = http.StatusOK
 	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	platform.WriteJSON(w, status, result.Order)
 }
 
@@ -74,6 +76,8 @@ func (h *Handler) GetPublic(w http.ResponseWriter, r *http.Request) {
 		platform.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "No se pudo consultar el pedido.", nil, nil)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	platform.WriteJSON(w, http.StatusOK, order)
 }
 
