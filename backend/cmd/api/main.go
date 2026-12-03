@@ -80,7 +80,7 @@ func run() error {
 	settings.NewHandler(settingsService).RegisterAdmin(adminMux)
 	shippingHandler.RegisterAdmin(adminMux)
 	orders.NewAdminHandler(ordersService).Register(adminMux)
-	mux.Handle("/api/v1/admin/", admin.RequireAuth(adminService)(admin.CheckOrigin(cfg.AppURL)(adminMux)))
+	mux.Handle("/api/v1/admin/", platform.NoStoreMiddleware(admin.RequireAuth(adminService)(admin.CheckOrigin(cfg.AppURL)(adminMux))))
 
 	mux.HandleFunc("/", platform.NotFoundHandler())
 

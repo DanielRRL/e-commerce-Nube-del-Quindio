@@ -39,6 +39,7 @@ func (h *Handler) RegisterProtected(mux *http.ServeMux) {
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	ip := clientIP(r, h.trustProxy)
 	if !h.limiter.Allow(ip, time.Now()) {
 		platform.WriteError(w, r, http.StatusTooManyRequests, "RATE_LIMITED", "Demasiados intentos. Intenta más tarde.", nil, nil)
@@ -67,6 +68,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.limiter.Reset(ip)
+	w.Header().Set("Cache-Control", "no-store")
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
 		Value:    token,

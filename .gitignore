@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.railway.example
+!.env.production.example
 
 # Backend
 backend/nq-api
