@@ -3,6 +3,7 @@ package orders
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -129,6 +130,69 @@ func TestConcurrentConfirmation(t *testing.T) {
 	}
 	if stock != 1 {
 		t.Fatalf("stock = %d, want 1", stock)
+	}
+}
+
+func TestAdminAuditForPaymentDeliveryAndNotes(t *testing.T) {
+	service, fixture := newOrderService(t)
+	ctx := context.Background()
+	order := createTestOrder(t, service, fixture, 1)
+	adminID := uuid.NewString()
+	if _, err := service.pool.Exec(ctx, `
+		INSERT INTO admin_users (id, email, password_hash, name)
+		VALUES ($1, $2, 'test-hash', 'Audit Admin')
+	`, adminID, adminID+"@example.com"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := service.UpdatePayment(ctx, order.ID, "paid", "TRX-AUDIT", adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.UpdateDelivery(ctx, order.ID, DeliveryInput{
+		CustomerName:       "Laura Actualizada",
+		CustomerPhone:      "3001234567",
+		ShippingDepartment: "Quindío",
+		ShippingCity:       "Armenia",
+		ShippingAddress:    "Calle 11 # 30-40",
+	}, adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.UpdateNotes(ctx, order.ID, "Nota privada", adminID); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := service.pool.Query(ctx, `
+		SELECT action, admin_user_id, metadata::text
+		FROM admin_audit_events
+		WHERE entity_type = 'order' AND entity_id = $1
+		ORDER BY created_at
+	`, order.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	actions := make(map[string]bool)
+	for rows.Next() {
+		var action, metadata string
+		var userID *string
+		if err := rows.Scan(&action, &userID, &metadata); err != nil {
+			t.Fatal(err)
+		}
+		if userID == nil || *userID != adminID {
+			t.Fatalf("audit user = %v, want %s", userID, adminID)
+		}
+		if strings.Contains(metadata, "Calle 11") || strings.Contains(metadata, "3001234567") {
+			t.Fatalf("audit metadata contains PII: %s", metadata)
+		}
+		actions[action] = true
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"order.payment_updated", "order.delivery_updated", "order.notes_updated"} {
+		if !actions[action] {
+			t.Fatalf("missing audit action %q; got %+v", action, actions)
+		}
 	}
 }
 
@@ -286,7 +350,7 @@ func TestStatusPaymentDeliveryAndNotes(t *testing.T) {
 		CustomerName: "Laura Actualizada", CustomerPhone: "3001234567",
 		ShippingDepartment: "Quindío", ShippingCity: "Armenia",
 		ShippingAddress: "Calle 11 # 30-40",
-	})
+	}, "")
 	if err != nil {
 		t.Fatalf("UpdateDelivery() error = %v", err)
 	}
@@ -294,7 +358,7 @@ func TestStatusPaymentDeliveryAndNotes(t *testing.T) {
 		t.Fatalf("name = %s", delivery.CustomerName)
 	}
 
-	noted, err := service.UpdateNotes(ctx, order.ID, "Nota interna")
+	noted, err := service.UpdateNotes(ctx, order.ID, "Nota interna", "")
 	if err != nil {
 		t.Fatalf("UpdateNotes() error = %v", err)
 	}
