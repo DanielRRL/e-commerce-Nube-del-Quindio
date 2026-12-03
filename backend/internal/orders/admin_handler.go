@@ -75,24 +75,37 @@ func (h *AdminHandler) ExportCSV(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="pedidos.csv"`)
+	_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
 	writer := csv.NewWriter(w)
 	_ = writer.Write([]string{"numero", "fecha", "cliente", "telefono", "ciudad", "estado", "pago", "total_cop", "items"})
 	for _, row := range rows {
 		_ = writer.Write([]string{
 			strconv.FormatInt(row.OrderNumber, 10),
 			row.CreatedAt.In(time.FixedZone("COT", -5*3600)).Format("2006-01-02 15:04"),
-			row.CustomerName,
-			row.CustomerPhone,
-			row.City,
+			safeCSVCell(row.CustomerName),
+			safeCSVCell(row.CustomerPhone),
+			safeCSVCell(row.City),
 			string(row.Status),
 			string(row.PaymentStatus),
 			strconv.FormatInt(row.TotalCOP, 10),
-			row.ItemsSummary,
+			safeCSVCell(row.ItemsSummary),
 		})
 	}
 	writer.Flush()
 	if err := writer.Error(); err != nil {
 		http.Error(w, "csv write error", http.StatusInternalServerError)
+	}
+}
+
+func safeCSVCell(value string) string {
+	if value == "" {
+		return value
+	}
+	switch value[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + value
+	default:
+		return value
 	}
 }
 

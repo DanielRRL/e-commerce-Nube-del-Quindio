@@ -586,6 +586,8 @@ DELETE /api/v1/admin/products/{id}
 
 `DELETE` archiva (`status='archived'`).
 
+La exportación CSV neutraliza celdas que empiezan por `=`, `+`, `-`, `@`, tabulación o retorno de carro para evitar inyección de fórmulas en Excel.
+
 Ejemplo de creación:
 
 ```json

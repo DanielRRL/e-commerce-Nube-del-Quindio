@@ -11,14 +11,21 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 const (
 	defaultDriveThumbnailURL = "https://drive.google.com/thumbnail"
 	maxMediaBytes            = 10 << 20
+	maxMediaCacheBytes       = 2 << 30
+	mediaCacheTTL            = 30 * 24 * time.Hour
+	mediaPruneEvery          = time.Hour
 )
 
 var (
@@ -27,28 +34,49 @@ var (
 )
 
 type MediaService struct {
-	cacheDir     string
-	driveBaseURL string
-	client       *http.Client
+	cacheDir      string
+	driveBaseURL  string
+	client        *http.Client
+	group         singleflight.Group
+	maxCacheBytes int64
+	cacheTTL      time.Duration
+	pruneMu       sync.Mutex
+	lastPrune     time.Time
 }
 
 func NewMediaService(cacheDir string) *MediaService {
-	return NewMediaServiceWithClient(cacheDir, defaultDriveThumbnailURL, &http.Client{
+	return NewMediaServiceWithLimits(cacheDir, maxMediaCacheBytes, mediaCacheTTL)
+}
+
+func NewMediaServiceWithLimits(cacheDir string, maxCacheBytes int64, cacheTTL time.Duration) *MediaService {
+	service := NewMediaServiceWithClient(cacheDir, defaultDriveThumbnailURL, &http.Client{
 		Timeout: 10 * time.Second,
-		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+		CheckRedirect: func(request *http.Request, via []*http.Request) error {
 			if len(via) >= 3 {
 				return errors.New("too many redirects")
+			}
+			if request.URL.Scheme != "https" || !allowedMediaHost(request.URL.Hostname()) {
+				return errors.New("media redirect host is not allowed")
 			}
 			return nil
 		},
 	})
+	if maxCacheBytes > 0 {
+		service.maxCacheBytes = maxCacheBytes
+	}
+	if cacheTTL > 0 {
+		service.cacheTTL = cacheTTL
+	}
+	return service
 }
 
 func NewMediaServiceWithClient(cacheDir, driveBaseURL string, client *http.Client) *MediaService {
 	return &MediaService{
-		cacheDir:     cacheDir,
-		driveBaseURL: driveBaseURL,
-		client:       client,
+		cacheDir:      cacheDir,
+		driveBaseURL:  driveBaseURL,
+		client:        client,
+		maxCacheBytes: maxMediaCacheBytes,
+		cacheTTL:      mediaCacheTTL,
 	}
 }
 
@@ -148,15 +176,100 @@ func (s *MediaService) RefreshDrive(fileID string) error {
 	return nil
 }
 
+type mediaResult struct {
+	path        string
+	contentType string
+}
+
 func (s *MediaService) ensureCached(ctx context.Context, fileID string, width int) (string, string, error) {
 	dir := filepath.Join(s.cacheDir, "drive")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", "", fmt.Errorf("create media cache dir: %w", err)
 	}
+	s.pruneIfDue(dir)
 	if path, contentType, ok := findCached(dir, fileID, width); ok {
+		touchFile(path)
 		return path, contentType, nil
 	}
-	return s.fetchAndCache(ctx, dir, fileID, width)
+
+	key := fileID + ":" + strconv.Itoa(width)
+	value, err, _ := s.group.Do(key, func() (any, error) {
+		if path, contentType, ok := findCached(dir, fileID, width); ok {
+			touchFile(path)
+			return mediaResult{path: path, contentType: contentType}, nil
+		}
+		path, contentType, err := s.fetchAndCache(ctx, dir, fileID, width)
+		if err != nil {
+			return nil, err
+		}
+		return mediaResult{path: path, contentType: contentType}, nil
+	})
+	if err != nil {
+		return "", "", err
+	}
+	result, ok := value.(mediaResult)
+	if !ok {
+		return "", "", errors.New("invalid media cache result")
+	}
+	return result.path, result.contentType, nil
+}
+
+func allowedMediaHost(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	return host == "drive.google.com" ||
+		host == "docs.google.com" ||
+		strings.HasSuffix(host, ".googleusercontent.com")
+}
+
+func touchFile(path string) {
+	now := time.Now()
+	_ = os.Chtimes(path, now, now)
+}
+
+func (s *MediaService) pruneIfDue(dir string) {
+	s.pruneMu.Lock()
+	defer s.pruneMu.Unlock()
+	now := time.Now()
+	if !s.lastPrune.IsZero() && now.Sub(s.lastPrune) < mediaPruneEvery {
+		return
+	}
+	s.lastPrune = now
+
+	type cachedFile struct {
+		path string
+		mod  time.Time
+		size int64
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	files := make([]cachedFile, 0, len(entries))
+	var total int64
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name())
+		if strings.HasSuffix(entry.Name(), ".tmp") && now.Sub(info.ModTime()) > time.Hour {
+			_ = os.Remove(path)
+			continue
+		}
+		total += info.Size()
+		files = append(files, cachedFile{path: path, mod: info.ModTime(), size: info.Size()})
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].mod.Before(files[j].mod) })
+	for _, file := range files {
+		if now.Sub(file.mod) > s.cacheTTL || total > s.maxCacheBytes {
+			if err := os.Remove(file.path); err == nil {
+				total -= file.size
+			}
+		}
+	}
 }
 
 func (s *MediaService) fetchAndCache(ctx context.Context, dir, fileID string, width int) (string, string, error) {
